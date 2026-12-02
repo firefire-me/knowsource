@@ -1,0 +1,4 @@
+option,city,transport,amount_fen,notes
+1,杭州,high_speed_rail,7300,上海虹桥到杭州东二等座示例
+2,杭州,taxi,22000,跨城网约车通常需额外审批
+3,杭州,flight,42000,短途航班通常不经济

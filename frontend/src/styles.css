@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* One theme serves the workbench and the browser demo. Controls use shadcn tokens. */
+:root {
+  color-scheme: dark;
+  --background: #090d12;
+  --foreground: #edf2f7;
+  --card: #111820;
+  --card-foreground: var(--foreground);
+  --popover: #151e28;
+  --popover-foreground: var(--foreground);
+  --primary: #34d399;
+  --primary-foreground: #06281c;
+  --secondary: #151e28;
+  --secondary-foreground: var(--foreground);
+  --muted: #1b2530;
+  --muted-foreground: #94a3b3;
+  --accent: #1b2530;
+  --accent-foreground: var(--foreground);
+  --destructive: #f87171;
+  --border: #263341;
+  --input: #304050;
+  --ring: var(--primary);
+  --radius: 0.5rem;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* Existing data-driven chart colors remain available to inline styles. */
+  --bg: var(--background);
+  --text: var(--foreground);
+  --text-dim: #a6b2bf;
+  --text-faint: var(--muted-foreground);
+  --warn: #f5a524;
+  --danger: var(--destructive);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: var(--mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { @apply bg-background font-sans; }
+  body { @apply m-0 bg-background text-sm leading-relaxed text-foreground; }
+  a:focus-visible { @apply rounded-sm outline-2 outline-offset-2 outline-ring; }
+  pre {
+    @apply mt-2.5 max-w-full min-w-0 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed text-muted-foreground;
+  }
+}
+
+/* The threshold annotation belongs to the score chart, not the control system. */
+.threshold-marker::after {
+  content: "阈值 " attr(data-th);
+  display: none;
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--warn);
+  font: 10.5px var(--mono);
+  white-space: nowrap;
+}
+.rerank-row:first-child .threshold-marker::after { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

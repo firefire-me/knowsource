@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / 前端构建
+node_modules/
+frontend/dist/
+
+# 环境与系统
+.env
+.env.*
+!.env.example
+data/runtime/
+data/demo/
+.DS_Store
+
+# 本地验收记录、个人笔记与缓存
+.trae/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm

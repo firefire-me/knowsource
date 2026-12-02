@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "description": "查询扩展同义词组。问题分词前先做扩展：若问题命中某组内任意 term，则把该组其余 terms 拼接进查询文本，再统一进入 tokenizer。组结构保证扩展双向生效（用户说『网约车』或『打车』都能互相召回）。只收 2-4 字词，避免单字引入噪声。",
+  "groups": [
+    {
+      "id": "hail_ride",
+      "terms": ["打车", "网约车", "出租车", "的士", "车费"]
+    },
+    {
+      "id": "hotel",
+      "terms": ["住宿", "酒店", "宾馆", "住店", "间夜"]
+    },
+    {
+      "id": "annual_leave",
+      "terms": ["年假", "年休假"]
+    },
+    {
+      "id": "business_trip",
+      "terms": ["出差", "差旅"]
+    },
+    {
+      "id": "salary",
+      "terms": ["工资", "薪酬", "月薪", "薪水"]
+    },
+    {
+      "id": "bonus",
+      "terms": ["奖金", "年终奖", "绩效奖"]
+    },
+    {
+      "id": "leave",
+      "terms": ["请假", "休假", "假期"]
+    },
+    {
+      "id": "device",
+      "terms": ["电脑", "笔记本", "设备"]
+    },
+    {
+      "id": "password",
+      "terms": ["密码", "口令"]
+    },
+    {
+      "id": "onboard",
+      "terms": ["入职", "报到"]
+    },
+    {
+      "id": "offboard",
+      "terms": ["离职", "辞职"]
+    },
+    {
+      "id": "meal_allowance",
+      "terms": ["餐补", "餐饮补贴", "饭补"]
+    },
+    {
+      "id": "attendance",
+      "terms": ["考勤", "打卡"]
+    },
+    {
+      "id": "reimburse",
+      "terms": ["报销", "报账"]
+    },
+    {
+      "id": "overtime",
+      "terms": ["加班", "延时工作"]
+    },
+    {
+      "id": "printing",
+      "terms": ["打印", "打印机"]
+    },
+    {
+      "id": "vpn",
+      "terms": ["VPN", "虚拟专用网络"]
+    },
+    {
+      "id": "network",
+      "terms": ["内网", "内部网络", "内部系统"]
+    }
+  ]
+}

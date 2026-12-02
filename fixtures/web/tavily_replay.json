@@ -1,0 +1,41 @@
+{
+  "queries": {
+    "杭州机场到市区交通方式": [
+      {
+        "title": "冻结场景：机场交通方式",
+        "url": "https://example.com/knowsource/fixtures/airport-transport",
+        "content": "虚构冻结观察：目标城市机场往返市区提供地铁和出租车选项；本观察没有实时票价或时刻表。需要核对出行日期、目的地和交通政策。",
+        "score": 0.9,
+        "published_date": null
+      }
+    ],
+    "杭州机场交通票价和适用日期": [
+      {
+        "title": "冻结场景：票价口径缺口",
+        "url": "https://example.com/knowsource/fixtures/fare-scope",
+        "content": "虚构冻结观察：机场交通报价必须区分路线、计价单位与适用日期。冻结输入没有实时票价，不能用摘要中的示例报价替代行程 CSV 计算。",
+        "score": 0.85,
+        "published_date": null
+      }
+    ],
+    "差旅交通网络推荐与公司政策冲突": [
+      {
+        "title": "冻结冲突场景：外部出行建议",
+        "url": "https://example.com/knowsource/fixtures/transport-conflict",
+        "content": "虚构冲突观察：外部出行建议把跨城出租车列为优先选项。它与本地公司制度的短途优先高铁二等座存在口径差异；外部建议不能替代公司报销标准。",
+        "score": 0.9,
+        "published_date": null
+      }
+    ],
+    "上海到杭州差旅行程政策": [
+      {
+        "title": "铁路 12306 - 上海至杭州列车示例",
+        "url": "https://www.12306.cn/index/",
+        "content": "冻结回放示例：上海与杭州之间存在高铁出行选项。该内容仅用于离线 demo，不代表实时查询结果。",
+        "score": 0.91,
+        "published_date": null
+      }
+    ]
+  },
+  "notice": "Exact-query fixtures only. Additional scenario observations are fictional, not captured live Tavily responses."
+}

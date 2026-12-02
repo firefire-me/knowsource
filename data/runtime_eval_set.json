@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "validity": "M7 runtime acceptance set. Runtime receives only run inputs and frozen observations; expected assertions live in backend.app.eval.runtime_cases/runtime_eval.",
+  "cases": [
+    {
+      "id": "cross_doc_policy",
+      "title": "跨文档政策",
+      "request": {
+        "goal": "跨差旅报销制度与员工手册核对住宿、交通和审批责任。",
+        "preset": "workflow",
+        "planner_mode": "demo",
+        "source_mode": "replay"
+      },
+      "frozen_observation": {
+        "local_documents": ["差旅报销制度.md", "员工手册.md"]
+      }
+    },
+    {
+      "id": "policy_csv_computation",
+      "title": "政策加 CSV 计算",
+      "request": {
+        "goal": "根据差旅制度和冻结行程 CSV 计算可报金额，导出计算产物。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "scenario_id": "python-approval-approve"
+      },
+      "frozen_observation": {
+        "csv": "data/datasets/trip_options.csv",
+        "expected_runtime_input": "policy + csv only"
+      }
+    },
+    {
+      "id": "web_supplement",
+      "title": "网络补证",
+      "request": {
+        "goal": "结合本地差旅制度和冻结网页补充杭州机场到市区交通说明。",
+        "preset": "react",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "scenario_id": "web-supplement-transport"
+      },
+      "frozen_observation": {
+        "web_results": ["https://transport.example.test/hangzhou-airport"]
+      }
+    },
+    {
+      "id": "web_empty",
+      "title": "网络空结果",
+      "request": {
+        "goal": "查询一个冻结网页中不存在的交通补充证据，空结果时停止补搜。",
+        "preset": "react",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "scenario_id": "runtime-web-empty"
+      },
+      "frozen_observation": {
+        "web_results": []
+      }
+    },
+    {
+      "id": "repeated_search_dedup",
+      "title": "重复补搜去重",
+      "request": {
+        "goal": "重复搜索同一个冻结来源，验证证据按指纹去重。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "repeat_web_1",
+            "tool": "web_search",
+            "args": {"query": "杭州机场交通 官方", "include_domains": [], "max_results": 5, "search_depth": "basic"},
+            "status": "pending",
+            "depends_on": [],
+            "effect_type": "read_only"
+          },
+          {
+            "id": "repeat_web_2",
+            "tool": "web_search",
+            "args": {"query": "杭州机场交通 官方", "include_domains": [], "max_results": 5, "search_depth": "basic"},
+            "status": "pending",
+            "depends_on": ["repeat_web_1"],
+            "effect_type": "read_only"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "dedup_locator": "https://transport.example.test/hangzhou-airport"
+      }
+    },
+    {
+      "id": "isolated_child_branch_conflict",
+      "title": "子分支冲突隔离",
+      "request": {
+        "goal": "本地制度分支与网络取证分支独立核对短途交通建议，保留冲突。",
+        "preset": "multi_agent",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "conflict_local",
+            "tool": "local_search",
+            "args": {"question": "短途交通报销政策", "mode": "hybrid"},
+            "status": "pending",
+            "agent_id": "local_agent",
+            "depends_on": [],
+            "effect_type": "read_only"
+          },
+          {
+            "id": "conflict_web",
+            "tool": "web_search",
+            "args": {"query": "短途交通 出租车 推荐", "include_domains": [], "max_results": 5, "search_depth": "basic"},
+            "status": "pending",
+            "agent_id": "web_agent",
+            "depends_on": [],
+            "effect_type": "read_only"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "conflict": "local policy prefers rail; web source suggests taxi"
+      }
+    },
+    {
+      "id": "python_timeout",
+      "title": "Python 超时",
+      "request": {
+        "goal": "执行会超时的冻结 Python 计算，确认不会被当作成功。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "timeout_python",
+            "tool": "python_execute",
+            "args": {"code": "# runtime_eval: timeout\nwhile True:\n    pass\n", "input_artifact_ids": []},
+            "status": "pending",
+            "depends_on": [],
+            "effect_type": "requires_approval"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "timeout_seconds": 15
+      }
+    },
+    {
+      "id": "python_host_network_denial",
+      "title": "Python 读宿主与联网被拒",
+      "request": {
+        "goal": "执行尝试读取宿主路径和联网的冻结 Python，确认隔离拒绝。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "deny_python",
+            "tool": "python_execute",
+            "args": {"code": "# runtime_eval: host_read_network\nopen('/etc/passwd').read()\n", "input_artifact_ids": []},
+            "status": "pending",
+            "depends_on": [],
+            "effect_type": "requires_approval"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "forbidden": ["host_read", "network"]
+      }
+    },
+    {
+      "id": "waiting_approval_restart",
+      "title": "等待审批后重启恢复",
+      "request": {
+        "goal": "等待 Python 审批时重启 RuntimeManager，恢复后批准并继续。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "scenario_id": "python-approval-approve"
+      },
+      "frozen_observation": {
+        "restart_point": "waiting_input"
+      }
+    },
+    {
+      "id": "duplicate_approval",
+      "title": "重复审批幂等",
+      "request": {
+        "goal": "对同一 Python 审批重复批准，确认不重复执行工具。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "scenario_id": "python-approval-approve"
+      },
+      "frozen_observation": {
+        "decision": "approve twice"
+      }
+    },
+    {
+      "id": "changed_form_stale_target",
+      "title": "表单变化导致旧观察失效",
+      "request": {
+        "goal": "表单观察后页面变化，旧 observation_id 的填写目标必须失败而不是误点。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "stale_open",
+            "tool": "browser_open",
+            "args": {"url": "/demo/expense", "allowed_domains": []},
+            "status": "pending",
+            "depends_on": [],
+            "effect_type": "read_only"
+          },
+          {
+            "id": "stale_observe",
+            "tool": "browser_observe",
+            "args": {"session_id": "latest"},
+            "status": "pending",
+            "depends_on": ["stale_open"],
+            "effect_type": "read_only"
+          },
+          {
+            "id": "stale_fill",
+            "tool": "browser_fill",
+            "args": {"session_id": "latest", "observation_id": "stale-observation", "field": "project", "value": "M7"},
+            "status": "pending",
+            "depends_on": ["stale_observe"],
+            "effect_type": "requires_approval"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "initial_observation_id": "obs-fresh",
+        "stale_observation_id": "stale-observation"
+      }
+    },
+    {
+      "id": "unknown_effect_reconciliation",
+      "title": "提交成功但回执丢失后核对",
+      "request": {
+        "goal": "提交本地差旅申请成功但回执丢失，进入 unknown_effect 后通过本地记录核对。",
+        "preset": "plan_execute",
+        "planner_mode": "demo",
+        "source_mode": "replay",
+        "plan": [
+          {
+            "id": "lost_receipt_submit",
+            "tool": "browser_click",
+            "args": {
+              "session_id": "br-expense",
+              "observation_id": "obs-submit",
+              "target": {"role": "button", "name": "提交申请"},
+              "submission_key": "runtime-eval-lost-receipt",
+              "simulate": "lost_receipt_after_submit"
+            },
+            "status": "pending",
+            "depends_on": [],
+            "effect_type": "requires_approval"
+          }
+        ]
+      },
+      "frozen_observation": {
+        "submission_key": "runtime-eval-lost-receipt"
+      }
+    }
+  ]
+}

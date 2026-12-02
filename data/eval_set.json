@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "description": "知源离线评测集。expected_locations 用人类可读定位符：doc 匹配 corpus 文件名（不含 .md），heading_contains 匹配 chunk 的 heading_path 子串，评测引擎据此解析出期望 chunk 集合，不依赖具体 chunk_id 生成规则。key_points 为答案必须包含的原文要点（语料统一用中文数字，故要点也写中文数字），用于 faithfulness 断言。should_answer=false 的拒答题不设期望位置。",
+  "cases": [
+    {
+      "id": "annual_leave_ten_years",
+      "category": "answerable",
+      "question": "工作满十年以后可以休几天年假？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "员工手册", "heading_contains": "法定年假天数"}
+      ],
+      "key_points": ["十天"],
+      "intent": "数值型事实，考年假分档定位；易与病假/事假章节混淆"
+    },
+    {
+      "id": "hotel_standard",
+      "category": "answerable",
+      "question": "出差住酒店一晚上最多能报销多少钱？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "差旅报销制度", "heading_contains": "住宿标准"}
+      ],
+      "key_points": ["五百", "四百", "三百"],
+      "intent": "多数值答案，三档城市标准必须完整召回，考召回完整性"
+    },
+    {
+      "id": "meal_allowance",
+      "category": "answerable",
+      "question": "出差一天的餐补是多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "差旅报销制度", "heading_contains": "餐补标准"}
+      ],
+      "key_points": ["一百元", "五十元"],
+      "intent": "同义词扩展题：『餐补』需靠同义词组命中『餐饮补贴』章节"
+    },
+    {
+      "id": "night_taxi_reimburse",
+      "category": "answerable",
+      "question": "晚上加班到很晚才回家，打车的钱公司能报吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "差旅报销制度", "heading_contains": "夜间加班打车"}
+      ],
+      "key_points": ["十点"],
+      "intent": "核心三路对照题：BM25 靠『打车』字面、向量靠『晚上/回家』语义、结构路靠『交通费用』标题；阈值边界是十点"
+    },
+    {
+      "id": "password_reset",
+      "category": "answerable",
+      "question": "忘记登录密码了应该怎么办？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "IT服务FAQ", "heading_contains": "密码规则与重置"}
+      ],
+      "key_points": ["手机号", "工单"],
+      "intent": "流程型问题，考多要点答案的完整抽取"
+    },
+    {
+      "id": "vpn_troubleshoot",
+      "category": "answerable",
+      "question": "VPN 连不上了怎么排查？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "IT服务FAQ", "heading_contains": "VPN 常见故障"}
+      ],
+      "key_points": ["证书", "系统时间"],
+      "intent": "英文缩写术语检索，考 tokenizer 对中英文混合文本的处理"
+    },
+    {
+      "id": "probation_period",
+      "category": "answerable",
+      "question": "试用期一般是多长时间？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "员工手册", "heading_contains": "试用期期限"}
+      ],
+      "key_points": ["六个月", "两个月"],
+      "intent": "多档数值，考合同期限与试用期对应关系的完整召回"
+    },
+    {
+      "id": "payday",
+      "category": "answerable",
+      "question": "公司每个月几号发工资？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "薪酬机密制度", "heading_contains": "发薪日"}
+      ],
+      "key_points": ["十五日"],
+      "intent": "同义词题：『工资』扩展到『薪酬』；同时验证机密文档本版默认放行（ACL 仅预留）"
+    },
+    {
+      "id": "year_end_bonus_months",
+      "category": "answerable",
+      "question": "年终奖一般发几个月的工资？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "薪酬机密制度", "heading_contains": "年终奖系数"}
+      ],
+      "key_points": ["四个月", "三个月"],
+      "intent": "跨章节题：基数在 4.1、系数在 4.2，考父块扩展与上下文组装"
+    },
+    {
+      "id": "printer_pickup",
+      "category": "answerable",
+      "question": "打印机上怎么取走已经打印好的文件？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "IT服务FAQ", "heading_contains": "打印机连接"}
+      ],
+      "key_points": ["工牌"],
+      "intent": "口语化问法，文档用词为『刷卡取件』，考语义向量路的价值"
+    },
+    {
+      "id": "late_to_absent",
+      "category": "answerable",
+      "question": "一个月里迟到几次会被按旷工处理？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "员工手册", "heading_contains": "迟到与早退"}
+      ],
+      "key_points": ["三次", "六次"],
+      "intent": "考勤制度数值断言，区分『迟到』与『旷工认定』两个相邻章节"
+    },
+    {
+      "id": "reimburse_deadline",
+      "category": "answerable",
+      "question": "出差回来以后最晚多久要提交报销？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "差旅报销制度", "heading_contains": "提交时限"}
+      ],
+      "key_points": ["十个工作日"],
+      "intent": "时限类问题，章节内含 10/30/90 天三个数字，考精确匹配而非模糊命中"
+    },
+    {
+      "id": "sick_leave_pay",
+      "category": "answerable",
+      "question": "请病假期间工资按什么标准发？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "员工手册", "heading_contains": "病假"}
+      ],
+      "key_points": ["百分之八十"],
+      "intent": "跨文档干扰题：薪酬机密制度也大量谈工资，rerank 必须选中员工手册的病假章节"
+    },
+    {
+      "id": "performance_coefficient_c",
+      "category": "answerable",
+      "question": "季度绩效评为 C 档的话奖金系数是多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "薪酬机密制度", "heading_contains": "绩效系数"}
+      ],
+      "key_points": ["零点六"],
+      "intent": "字母档位 + 小数数值，考 tokenizer 对 C 档等符号的保留与精确召回"
+    },
+    {
+      "id": "taxi_on_business_trip_night",
+      "category": "distractor",
+      "question": "在出差城市晚上打车也必须等到十点以后才能报销吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {"doc": "差旅报销制度", "heading_contains": "夜间加班打车"}
+      ],
+      "key_points": ["不受"],
+      "intent": "同章节细节区分题：末句明确出差城市不受十点限制，考 rerank 能否定位到段落尾部细节而非只匹配标题"
+    },
+    {
+      "id": "reject_financing_plan",
+      "category": "unanswerable",
+      "question": "公司明年的融资计划是什么？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关主题，所有 chunk 应低于拒答阈值，验证检索闸门"
+    },
+    {
+      "id": "reject_ipo",
+      "category": "unanswerable",
+      "question": "公司的股票代码是多少？预计什么时候上市？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关主题，验证拒答而非硬编一个答案"
+    },
+    {
+      "id": "reject_canteen",
+      "category": "unanswerable",
+      "question": "公司食堂中午都提供哪些菜？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "企业相关但语料不存在的话题，最危险的过度召回场景，考阈值是否会被『公司』等泛词推高"
+    }
+  ]
+}
