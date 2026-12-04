@@ -7,6 +7,22 @@ from pathlib import Path
 from backend.app.runtime import ArtifactStore, RuntimeArtifactError
 
 
+def _can_create_symlink() -> bool:
+    """Windows 上 os.symlink 始终存在，但普通账户默认无创建特权（WinError 1314），
+    需实际探测；开发者模式或管理员账户，以及 POSIX 平台可正常执行该用例。"""
+    if not hasattr(os, "symlink"):
+        return False
+    with tempfile.TemporaryDirectory() as probe_dir:
+        target = Path(probe_dir) / "target"
+        link = Path(probe_dir) / "link"
+        target.write_text("probe", encoding="utf-8")
+        try:
+            os.symlink(target, link)
+        except OSError:
+            return False
+    return True
+
+
 class ArtifactStoreTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -46,7 +62,7 @@ class ArtifactStoreTest(unittest.TestCase):
             self.store.get(meta["artifact_id"])
         self.assertEqual(ctx.exception.code, "ARTIFACT_PATH_ESCAPE")
 
-    @unittest.skipIf(not hasattr(os, "symlink"), "平台不支持 symlink")
+    @unittest.skipUnless(_can_create_symlink(), "当前平台或账户权限不允许创建 symlink")
     def test_read_rejects_symlink_content(self):
         meta = self.store.put_bytes(b"safe", kind="binary")
         content_path = Path(self.tmp.name) / meta["relative_path"]

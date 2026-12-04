@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -39,7 +40,7 @@ class Repository:
         return con
 
     def _initialize(self) -> None:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             con.execute("PRAGMA journal_mode=WAL")
             con.execute("PRAGMA synchronous=NORMAL")
             user_version = int(con.execute("PRAGMA user_version").fetchone()[0])
@@ -289,7 +290,7 @@ class Repository:
     def create_run(self, request: dict[str, Any]) -> dict[str, Any]:
         normalized = self._normalize_request(request)
         request_fp = fingerprint(normalized)
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 existing = con.execute("SELECT * FROM runs WHERE request_key=?", (normalized["request_key"],)).fetchone()
@@ -337,13 +338,13 @@ class Repository:
                 raise
 
     def get_run(self, run_id: str) -> dict[str, Any]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             return self._row_to_run(self._require_run_row(con, run_id))
 
     def list_runs(self, limit: int = 50, offset: int = 0, status: str | None = None) -> list[dict[str, Any]]:
         limit = max(1, min(int(limit), 200))
         offset = max(0, int(offset))
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             if status is not None:
                 if status not in RUN_STATUSES:
                     raise RuntimeRepositoryError("INVALID_RUN_STATUS", "Run status 非法", 422)
@@ -363,7 +364,7 @@ class Repository:
         unknown = set(changes) - allowed
         if unknown:
             raise RuntimeRepositoryError("INVALID_RUN_CHANGE", f"Run 字段不可更新: {sorted(unknown)}", 422, run_id=run_id)
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = self._require_run_row(con, run_id)
@@ -414,7 +415,7 @@ class Repository:
                 raise
 
     def append_event(self, run_id: str, event_type: str, payload: dict[str, Any], step_id: str | None = None, agent_id: str | None = None) -> dict[str, Any]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -427,7 +428,7 @@ class Repository:
 
     def list_events(self, run_id: str, after: int = 0, limit: int = 200) -> list[dict[str, Any]]:
         limit = max(1, min(int(limit), 1000))
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._require_run_row(con, run_id)
             rows = con.execute(
                 "SELECT * FROM events WHERE run_id=? AND seq>? ORDER BY seq ASC LIMIT ?",
@@ -440,7 +441,7 @@ class Repository:
         if not owner:
             raise RuntimeRepositoryError("INVALID_LEASE_OWNER", "lease owner 不能为空", 422, run_id=run_id)
         expires_at = (datetime.now(timezone.utc) + timedelta(seconds=int(ttl))).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = self._require_run_row(con, run_id)
@@ -458,7 +459,7 @@ class Repository:
 
     def renew_lease(self, run_id: str, owner: str, ttl: int = 30) -> bool:
         expires_at = (datetime.now(timezone.utc) + timedelta(seconds=int(ttl))).replace(microsecond=0).isoformat().replace("+00:00", "Z")
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = self._require_run_row(con, run_id)
@@ -474,7 +475,7 @@ class Repository:
                 raise
 
     def release_lease(self, run_id: str, owner: str) -> bool:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = self._require_run_row(con, run_id)
@@ -490,7 +491,7 @@ class Repository:
 
     def recover_interrupted(self, owner: str | None = None) -> list[dict[str, Any]]:
         recovered: list[dict[str, Any]] = []
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 if owner:
@@ -530,7 +531,7 @@ class Repository:
         content_hash = str(evidence.get("content_hash") or fingerprint({"locator": locator, "quote": quote}))
         evidence_id = str(evidence.get("evidence_id") or f"ev_{fingerprint({'run_id': run_id, 'source_type': source_type, 'locator': locator, 'quote': quote})[:32]}")
         retrieved_at = str(evidence.get("retrieved_at") or utc_now())
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -577,7 +578,7 @@ class Repository:
         }
 
     def list_evidence(self, run_id: str) -> list[dict[str, Any]]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._require_run_row(con, run_id)
             rows = con.execute("SELECT * FROM evidence WHERE run_id=? ORDER BY created_at, evidence_id", (run_id,)).fetchall()
             return [self._evidence_dict(row) for row in rows]
@@ -585,7 +586,7 @@ class Repository:
     def begin_tool_call(self, call_key: str, run_id: str, step_id: str | None, tool_name: str, arguments: dict[str, Any], effect_type: str) -> dict[str, Any]:
         safe_arguments = sanitize_json(arguments or {})
         arguments_hash = fingerprint(safe_arguments)
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -616,7 +617,7 @@ class Repository:
         status = str(safe_result.get("status") or "succeeded")
         if status not in {"succeeded", "failed", "blocked", "unknown_effect"}:
             raise RuntimeRepositoryError("INVALID_TOOL_STATUS", "Tool result status 非法", 422)
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = con.execute("SELECT * FROM tool_calls WHERE call_key=?", (call_key,)).fetchone()
@@ -643,7 +644,7 @@ class Repository:
             raise RuntimeRepositoryError("INVALID_TOOL_STATUS", "Tool reconcile status 非法", 422)
         safe_result = sanitize_json(result or {})
         safe_result["status"] = status
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = con.execute("SELECT * FROM tool_calls WHERE call_key=?", (call_key,)).fetchone()
@@ -679,14 +680,14 @@ class Repository:
         }
 
     def get_tool_call(self, call_key: str) -> dict[str, Any]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             row = con.execute("SELECT * FROM tool_calls WHERE call_key=?", (call_key,)).fetchone()
             if row is None:
                 raise RuntimeRepositoryError("TOOL_CALL_NOT_FOUND", "ToolCall 不存在", 404)
             return self._tool_call_dict(row)
 
     def list_tool_calls(self, run_id: str | None = None) -> list[dict[str, Any]]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             if run_id is not None:
                 self._require_run_row(con, run_id)
                 rows = con.execute("SELECT * FROM tool_calls WHERE run_id=? ORDER BY created_at", (run_id,)).fetchall()
@@ -709,7 +710,7 @@ class Repository:
             {"run_id": run_id, "step_id": step_id, "tool_name": tool_name, "arguments": safe_arguments, "plan_revision": plan_revision, "input_hash": input_hash}
         )
         approval_id = "ap_" + approval_key[:32]
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -759,14 +760,14 @@ class Repository:
         }
 
     def get_approval(self, approval_id: str) -> dict[str, Any]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             row = con.execute("SELECT * FROM approvals WHERE approval_id=?", (approval_id,)).fetchone()
             if row is None:
                 raise RuntimeRepositoryError("APPROVAL_NOT_FOUND", "Approval 不存在", 404)
             return self._approval_dict(row)
 
     def list_approvals(self, run_id: str | None = None) -> list[dict[str, Any]]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             if run_id is not None:
                 self._require_run_row(con, run_id)
                 rows = con.execute("SELECT * FROM approvals WHERE run_id=? ORDER BY created_at", (run_id,)).fetchall()
@@ -791,7 +792,7 @@ class Repository:
             raise RuntimeRepositoryError("INVALID_APPROVAL_DECISION", "Approval decision 非法", 422)
         if expected_version is None:
             raise RuntimeRepositoryError("APPROVAL_VERSION_REQUIRED", "expected_version 不能为空", 422)
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 row = con.execute("SELECT * FROM approvals WHERE approval_id=?", (approval_id,)).fetchone()
@@ -854,7 +855,7 @@ class Repository:
                 raise
 
     def record_checkpoint(self, run_id: str, namespace: str, checkpoint_id: str, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -875,7 +876,7 @@ class Repository:
                 raise
 
     def list_checkpoints(self, run_id: str) -> list[dict[str, Any]]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._require_run_row(con, run_id)
             rows = con.execute("SELECT * FROM checkpoint_refs WHERE run_id=? ORDER BY created_at, id", (run_id,)).fetchall()
             return [self._checkpoint_dict(row) for row in rows]
@@ -895,7 +896,7 @@ class Repository:
         if not session_id:
             raise RuntimeRepositoryError("INVALID_BROWSER_SESSION", "session_id 不能为空", 422, run_id=run_id)
         control_state = str(session.get("control_state") or session.get("state") or "agent_control")
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._begin(con)
             try:
                 self._require_run_row(con, run_id)
@@ -925,7 +926,7 @@ class Repository:
                 raise
 
     def list_browser_sessions(self, run_id: str) -> list[dict[str, Any]]:
-        with self._connect() as con:
+        with closing(self._connect()) as con:
             self._require_run_row(con, run_id)
             rows = con.execute("SELECT * FROM browser_sessions WHERE run_id=? ORDER BY updated_at, session_id", (run_id,)).fetchall()
             return [self._browser_session_dict(row) for row in rows]

@@ -140,7 +140,14 @@ class DockerRuntimeTests(unittest.TestCase):
         mounts = holder["kwargs"]["mounts"]
         self.assertEqual({m["Target"] for m in mounts}, {"/input", "/workspace"})
         self.assertTrue(all(m["ReadOnly"] for m in mounts))
-        self.assertTrue(all("/.cache/knowsource/python/call-" in m["Source"] for m in mounts))
+        for mount in mounts:
+            # 宿主机挂载源路径按平台分隔符拼接（Docker Desktop on Windows 为盘符路径），
+            # 因此校验路径部件与 call- 前缀，而不是写死 POSIX 分隔符。
+            source_parts = Path(mount["Source"]).parts
+            self.assertIn(".cache", source_parts)
+            self.assertIn("knowsource", source_parts)
+            self.assertIn("python", source_parts)
+            self.assertTrue(any(part.startswith("call-") for part in source_parts))
         self.assertTrue(holder["kwargs"]["network_disabled"])
         self.assertTrue(holder["kwargs"]["read_only"])
         self.assertEqual(holder["kwargs"]["user"], "65534:65534")
