@@ -1,5 +1,9 @@
 # 知源 KnowSource
 
+[![CI](https://github.com/firefire-me/knowsource/actions/workflows/ci.yml/badge.svg)](https://github.com/firefire-me/knowsource/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
 **Offline-first Agentic RAG workbench for enterprise knowledge — 离线优先的企业知识库 Agent 工作台。**
 
 不依赖任何 API Key 即可在本地完整运行：内置确定性检索内核（哈希向量 + 抽取式生成），把混合检索、双闸门防幻觉、四种 Agent 控制流、人工审批与故障恢复做成了一个可演示、可测试、可复现实验的全栈系统。配置一个 OpenAI 兼容的 Key 后可平滑升级为向量检索与 LLM 生成，**在线调用失败时自动降级回离线内核，链路不中断**。
