@@ -21,6 +21,30 @@
 - **真实工具调用闭环**：Docker 沙箱执行 Python、Playwright 浏览器操作（域名白名单 + 只读观察 + 表单动作逐字段审批），外部副作用一律"先回读核对、禁止盲目重试"。
 - **评测驱动开发**：140 项回归测试 + 18 题离线评测集，提供 Hit@k / MRR / nDCG / 要点覆盖 / 闸门混淆矩阵、badcase 四分类归因、阈值扫描与 A/B 对照，一条 CLI 命令完整复现。
 
+## 在线 Demo
+
+- 地址：**http://39.98.49.126:8000**（离线模式，无需任何 Key，Chrome / Edge 直接打开）
+- 演示实例运行于 2C2G 云服务器，语料为仓库内虚构的「星澜科技」制度数据，容器重启后运行时数据自动清空
+- 可直接体验：`/knowledge` 带引用问答与检索漏斗、`/tasks` 四种 Agent 引擎、`/experiments` 离线评测指标
+
+### Docker 一键部署
+
+仓库提供多阶段 Dockerfile（Node 阶段构建前端 → Python slim 运行时，非 root 用户，内置 HEALTHCHECK）：
+
+```bash
+# 克隆仓库后一条命令完成构建与后台启动
+docker compose up -d --build
+
+# 国内服务器可指定 PyPI 镜像加速依赖安装
+docker compose up -d --build --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+
+# 或使用一键脚本（root / sudo），自动检查 Docker、更新代码并做健康轮询
+sudo bash deploy.sh
+# 国内网络：sudo PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ bash deploy.sh
+```
+
+启动后在云控制台防火墙放行 TCP 8000，访问 `http://<服务器公网IP>:8000`。容器配置 `restart: unless-stopped`，宿主机 Docker 开机自启后服务自动恢复。
+
 ## 界面预览
 
 **知识检索：带角标引用的回答，以及可展开的混合检索漏斗（三路召回 → RRF → rerank → 阈值闸门）**

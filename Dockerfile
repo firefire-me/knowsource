@@ -33,8 +33,14 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # 先装依赖，代码变更不会使该层缓存失效
+# 国内网络构建可传：--build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+ARG PIP_INDEX_URL=""
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN if [ -n "$PIP_INDEX_URL" ]; then \
+      pip install --no-cache-dir --index-url "$PIP_INDEX_URL" -r requirements.txt; \
+    else \
+      pip install --no-cache-dir -r requirements.txt; \
+    fi
 
 # 后端代码、语料/评测集、冻结网络回放与沙箱素材
 COPY backend/ ./backend/

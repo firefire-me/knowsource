@@ -6,6 +6,8 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/knowsource}"
 REPO_URL="${REPO_URL:-https://github.com/firefire-me/knowsource.git}"
+# 国内服务器可指定 PyPI 镜像加速，例如：sudo PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ bash deploy.sh
+PIP_INDEX_URL="${PIP_INDEX_URL:-}"
 
 echo "==> [1/5] 检查 Docker 环境"
 if ! command -v docker >/dev/null 2>&1; then
@@ -25,7 +27,12 @@ fi
 cd "${APP_DIR}"
 
 echo "==> [3/5] 构建镜像并后台启动（离线模式，无需 API Key）"
-docker compose up -d --build
+BUILD_ARGS=()
+if [ -n "$PIP_INDEX_URL" ]; then
+  echo "使用 PyPI 镜像：${PIP_INDEX_URL}"
+  BUILD_ARGS=(--build-arg "PIP_INDEX_URL=${PIP_INDEX_URL}")
+fi
+docker compose up -d --build "${BUILD_ARGS[@]}"
 
 echo "==> [4/5] 本地健康检查（最多等待 60 秒）"
 ok=0
