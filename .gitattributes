@@ -1,0 +1,4 @@
+#  shell 脚本与 Dockerfile 必须使用 LF，避免在 Linux 容器/服务器上执行报错
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
