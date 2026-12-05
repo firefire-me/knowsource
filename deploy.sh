@@ -20,7 +20,21 @@ docker compose version
 
 echo "==> [2/5] 拉取或更新代码到 ${APP_DIR}"
 if [ -d "${APP_DIR}/.git" ]; then
-  git -C "${APP_DIR}" pull --ff-only
+  # 国内网络访问 GitHub 偶发抖动：HTTP/1.1 + 低速超时 + 最多 3 次退避重试
+  pull_ok=0
+  for attempt in 1 2 3; do
+    if GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 \
+      git -C "${APP_DIR}" -c http.version=HTTP/1.1 pull --ff-only; then
+      pull_ok=1
+      break
+    fi
+    echo "git pull 第 ${attempt}/3 次失败，10 秒后重试..." >&2
+    sleep 10
+  done
+  if [ "$pull_ok" -ne 1 ]; then
+    echo "代码拉取连续失败，请稍后检查服务器到 GitHub 的网络" >&2
+    exit 1
+  fi
 else
   git clone "${REPO_URL}" "${APP_DIR}"
 fi
