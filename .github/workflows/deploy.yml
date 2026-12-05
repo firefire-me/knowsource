@@ -1,0 +1,52 @@
+name: Deploy
+
+# main 分支代码变更后自动部署到阿里云轻量服务器；纯文档改动跳过。
+# 也支持 Actions 页面手动触发（workflow_dispatch）。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
+      - "LICENSE"
+  workflow_dispatch:
+
+# 同一时刻只允许一个部署任务，新触发排队等待，避免中断远端构建
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: SSH deploy to Aliyun SWAS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_HOST: ${{ secrets.KS_DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.KS_DEPLOY_USER }}
+    steps:
+      - name: Configure SSH trusted host
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -H -t ed25519,rsa "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Load restricted deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.KS_DEPLOY_SSH_KEY }}
+        run: |
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: Trigger remote deployment
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'github-actions-deploy'
