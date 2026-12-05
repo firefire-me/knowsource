@@ -32,7 +32,9 @@ if [ -n "$PIP_INDEX_URL" ]; then
   echo "使用 PyPI 镜像：${PIP_INDEX_URL}"
   BUILD_ARGS=(--build-arg "PIP_INDEX_URL=${PIP_INDEX_URL}")
 fi
-docker compose up -d --build "${BUILD_ARGS[@]}"
+# up 子命令不接受 --build-arg，先显式 build 再 up，缓存命中时 build 秒退
+docker compose build "${BUILD_ARGS[@]}"
+docker compose up -d
 
 echo "==> [4/5] 本地健康检查（最多等待 60 秒）"
 ok=0
