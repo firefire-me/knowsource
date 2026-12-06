@@ -12,15 +12,16 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command, interrupt
 
 from ..pipeline.rag import REJECT_TEMPLATE
 from .config import DEFAULT_BUDGET, TERMINAL_RUN_STATUSES
+from .agent_tools import SUBAGENT_REGISTRY, build_subagent_tools
 from .graphs import (
     RuntimeGraphState,
     build_child_agent_graph,
     build_runtime_graph,
-    child_graph_config,
     graph_config,
     runtime_info,
 )
@@ -45,7 +46,6 @@ class RuntimeManagerConfig:
     llm_config: Any | None = None
     checkpointer: Any | None = None
     auto_schedule: bool = True
-    max_parallel_subagents: int = 2
     graph_timeout_seconds: float | None = None
     expense_lookup: Any | None = None
 
@@ -87,6 +87,7 @@ class RuntimeManager:
         self._saver_cm: Any = None
         self._graph: Any = None
         self._child_graph: Any = None
+        self._subagent_tools: dict[str, Any] = {}
         self._checkpoint_db_path: Path | None = None
         self._recovery_task: asyncio.Task | None = None
 
@@ -367,6 +368,8 @@ class RuntimeManager:
             await self._checkpointer.setup()
         self._graph = build_runtime_graph(self, self._checkpointer)
         self._child_graph = build_child_agent_graph(self, self._checkpointer)
+        # subagent handoff 工具注册表（agent-as-tool），与图节点一一对应
+        self._subagent_tools = build_subagent_tools(self)
 
     async def _schedule(self, run_id: str) -> None:
         if self._closing:
@@ -486,8 +489,17 @@ class RuntimeManager:
         if state.get("failed"):
             return {"done": True, "phase": "tool_failed"}
         if run["preset"] == "multi_agent":
-            await self._run_child_agents(run_id)
-            return {"done": True, "phase": "multi_agent_merged", "decision_summary": "parent merged child agent evidence"}
+            # supervisor 以 tool_call 形式下发 handoff 计划：首次进入按工具
+            # 注册表为每个 subagent 生成一条同构调用，由条件边原生并行扇出；
+            # agent_join 回流后直接收工，不再重复派发。
+            if state.get("multi_agent_done"):
+                return {"done": True, "phase": "multi_agent_merged",
+                        "decision_summary": "parent merged child agent evidence"}
+            return {
+                "done": False,
+                "phase": "multi_agent_dispatch",
+                "agent_tool_calls": self._plan_subagent_calls(run_id),
+            }
         next_step = await self._next_step_for_run(run_id)
         if next_step is None:
             return {"done": True, "phase": "ready_to_synthesize"}
@@ -599,25 +611,122 @@ class RuntimeManager:
     async def child_finish_node(self, state: RuntimeGraphState) -> RuntimeGraphState:
         return {"phase": "child_finished", "done": True, "agent_id": state.get("agent_id"), "private_evidence_ids": state.get("private_evidence_ids", [])}
 
-    async def _run_child_agents(self, run_id: str) -> None:
+    def _plan_subagent_calls(self, run_id: str) -> list[dict[str, Any]]:
+        """supervisor 的 handoff 决策：为每个注册 subagent 产出一条工具调用。
+
+        离线规则计划与在线 LLM 计划都已把步骤归属到 agent_id，这里按归属
+        归并出工具入参 task，形成与 LLM function-calling 同构的
+        ``{"name", "args"}`` 结构；执行事实仍以 plan/Repository 为准。
+        """
         run = self.repository.get_run(run_id)
-        agents = [
-            {"agent_id": "local_agent", "allowed_tools": ["local_search"]},
-            {"agent_id": "web_agent", "allowed_tools": ["web_search"]},
-        ]
-        semaphore = asyncio.Semaphore(self.config.max_parallel_subagents)
+        plan = self._plan(run_id)
+        calls: list[dict[str, Any]] = []
+        for spec in SUBAGENT_REGISTRY:
+            owned = [step for step in plan if step.get("agent_id") == spec["agent_id"]]
+            summaries = [str(step.get("summary") or "").strip() for step in owned]
+            task = "；".join(item for item in summaries if item) or run.get("goal", "")
+            calls.append({
+                "name": spec["tool_name"],
+                "agent_id": spec["agent_id"],
+                "args": {"task": task},
+            })
+        return calls
 
-        async def invoke_child(agent: dict[str, Any]) -> None:
-            async with semaphore:
-                agent_id = agent["agent_id"]
-                self.repository.append_event(run_id, "agent_started", {"agent_id": agent_id, "allowed_tools": agent["allowed_tools"], "namespace": f"multi_agent/{agent_id}"}, agent_id=agent_id)
-                cfg = child_graph_config(run, agent_id)
-                await self._child_graph.ainvoke({"run_id": run_id, "preset": "multi_agent", "agent_id": agent_id, "allowed_tools": agent["allowed_tools"], "loop_count": 0}, cfg, durability="sync")
-                await self._sync_checkpoints(run_id, f"multi_agent/{agent_id}", thread_id=f"{run['thread_id']}:{agent_id}")
-                self.repository.append_event(run_id, "agent_finished", {"agent_id": agent_id}, agent_id=agent_id)
+    def make_subagent_node(self, spec: dict[str, Any]):
+        """生成主图中的 subagent 工具节点（图状态 ↔ handoff 工具适配器）。
 
-        await asyncio.gather(*(invoke_child(agent) for agent in agents))
-        self.repository.append_event(run_id, "multi_agent_merged", {"policy": "preserve_conflicts", "agent_count": len(agents)})
+        节点不再直接调用子图，而是从 supervisor 的 tool_call 计划取出本节点
+        对应的调用参数，经 StructuredTool 注册表执行；框架注入的
+        RunnableConfig 透传给工具，子图据此在同一 thread_id 下以节点名
+        自动开辟嵌套 checkpoint namespace。
+        """
+
+        agent_id = spec["agent_id"]
+        tool_name = spec["tool_name"]
+
+        async def subagent_node(state: RuntimeGraphState, config: RunnableConfig) -> RuntimeGraphState:
+            tool_call = next(
+                item for item in state.get("agent_tool_calls", []) if item["agent_id"] == agent_id
+            )
+            tool_config = {
+                **config,
+                "configurable": {**config.get("configurable", {}), "run_id": state["run_id"]},
+            }
+            raw = await self._subagent_tools[tool_name].ainvoke(tool_call["args"], tool_config)
+            outcome = json.loads(raw) if isinstance(raw, str) else raw
+            # 只回传 add-reducer 通道，避免并行分支争抢父图同名 key。
+            return {"agent_outcomes": [outcome]}
+
+        return subagent_node
+
+    async def invoke_subagent(
+        self,
+        *,
+        agent_id: str,
+        allowed_tools: list[str],
+        task: str,
+        config: RunnableConfig,
+    ) -> dict[str, Any]:
+        """handoff 工具统一执行入口：生命周期事件、子图驱动与 checkpoint 归档。
+
+        子图本身（build_child_agent_graph）只承载 decide/tool/finish 控制流；
+        无论规则主管还是 LLM 主管发起，工具调用都收敛到这里，保证事件与
+        归档逻辑只有一份。task 仅表达主管意图，不作为第二份执行事实。
+        """
+        run_id = config["configurable"]["run_id"]
+        self.repository.append_event(
+            run_id,
+            "agent_started",
+            {"agent_id": agent_id, "allowed_tools": list(allowed_tools),
+             "namespace": f"multi_agent/{agent_id}", "task": task},
+            agent_id=agent_id,
+        )
+        child_input = {
+            "run_id": run_id,
+            "preset": "multi_agent",
+            "agent_id": agent_id,
+            "allowed_tools": list(allowed_tools),
+            "loop_count": 0,
+        }
+        try:
+            child_state = await self._child_graph.ainvoke(child_input, config, durability="sync")
+        except Exception as exc:  # 子图意外异常不炸掉整条 run，交给 join 按失败收口
+            failed = True
+            error: dict[str, Any] | None = {
+                "code": "SUBAGENT_ERROR", "message": str(exc), "retryable": False
+            }
+        else:
+            failed = bool(child_state.get("failed"))
+            error = child_state.get("error")
+        await self._sync_checkpoints(run_id, f"multi_agent/{agent_id}", ns_prefix=f"{agent_id}:")
+        self.repository.append_event(
+            run_id,
+            "agent_failed" if failed else "agent_finished",
+            {"agent_id": agent_id},
+            agent_id=agent_id,
+        )
+        return {"agent_id": agent_id, "failed": failed, "error": error}
+
+    async def graph_agent_join_node(self, state: RuntimeGraphState) -> RuntimeGraphState:
+        """fan-out barrier：两个 subagent 工具全部返回后才执行一次。"""
+        outcomes = list(state.get("agent_outcomes") or [])
+        failed_outcome = next((item for item in outcomes if item.get("failed")), None)
+        self.repository.append_event(
+            state["run_id"],
+            "multi_agent_merged",
+            {"policy": "preserve_conflicts", "agent_count": len(SUBAGENT_REGISTRY)},
+        )
+        update: RuntimeGraphState = {
+            "multi_agent_done": True,
+            "phase": "multi_agent_merged",
+        }
+        if failed_outcome is not None:
+            update["failed"] = True
+            update["error"] = failed_outcome.get("error") or {
+                "code": "SUBAGENT_FAILED",
+                "message": f"{failed_outcome.get('agent_id')} terminated with failure",
+            }
+        return update
 
     async def _next_step_for_run(self, run_id: str) -> dict[str, Any] | None:
         run = self.repository.get_run(run_id)
@@ -1113,7 +1222,13 @@ class RuntimeManager:
             if session.get("control_state") == "manual_control":
                 raise RuntimeRepositoryError("BROWSER_MANUAL_CONTROL", "浏览器仍在 manual_control，需 continue 后重新 observe", 409, run_id=run_id)
 
-    async def _sync_checkpoints(self, run_id: str, namespace: str, thread_id: str | None = None) -> None:
+    async def _sync_checkpoints(
+        self,
+        run_id: str,
+        namespace: str,
+        thread_id: str | None = None,
+        ns_prefix: str | None = None,
+    ) -> None:
         if self._checkpointer is None:
             return
         run = self.repository.get_run(run_id)
@@ -1126,6 +1241,15 @@ class RuntimeManager:
                 async for item in self._checkpointer.alist(None, limit=200)
                 if item.config.get("configurable", {}).get("thread_id") == target_thread
             ]
+
+        def _in_namespace(item: Any) -> bool:
+            # 子图与主图共享 thread_id，区别只在节点名派生的嵌套
+            # checkpoint_ns（如 local_agent:<uuid>）：主图归档空 ns，
+            # 子图按前缀过滤，避免同一 checkpoint 串到错误的业务 namespace。
+            ns = item.config.get("configurable", {}).get("checkpoint_ns", "")
+            return (not ns) if ns_prefix is None else ns.startswith(ns_prefix)
+
+        rows = [item for item in rows if _in_namespace(item)]
         for item in rows:
             checkpoint_id = item.config.get("configurable", {}).get("checkpoint_id")
             if checkpoint_id:

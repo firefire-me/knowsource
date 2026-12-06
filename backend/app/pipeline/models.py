@@ -1,7 +1,7 @@
 """RAG 链路共享的数据结构。"""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -32,10 +32,6 @@ class Chunk:
     text: str
     token_count: int
     is_parent: bool
-
-    @property
-    def doc_title(self) -> str:
-        return self.heading_path.split(" > ")[0] if self.heading_path else self.doc_id
 
 
 @dataclass(frozen=True)

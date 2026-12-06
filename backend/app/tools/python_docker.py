@@ -11,6 +11,8 @@ import base64
 import hashlib
 import importlib
 import json
+import os
+import platform
 import shutil
 import tempfile
 import threading
@@ -345,10 +347,17 @@ class PythonDockerTool:
         except ModuleNotFoundError:
             return None
         try:
+            # Windows 上 Docker Desktop 通过 named pipe 暴露引擎，Linux 默认走 unix socket。
+            default_host = (
+                "npipe:////./pipe/docker_engine"
+                if platform.system() == "Windows"
+                else "unix:///var/run/docker.sock"
+            )
             base_url = (
                 self.config.get("docker_base_url")
                 or self.config.get("docker_host")
-                or "unix://var/run/docker.sock"
+                or os.environ.get("DOCKER_HOST")
+                or default_host
             )
             return docker.DockerClient(base_url=base_url)
         except Exception:

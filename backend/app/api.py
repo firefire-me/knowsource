@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -52,9 +53,13 @@ async def lifespan(application: FastAPI):
     artifacts = ArtifactStore(root / "artifacts", max_bytes=4 * 1024 * 1024)
     expense_store = ExpenseStore(root / "expenses.json")
     browser_url = os.getenv("KNOWSOURCE_BROWSER_BASE_URL", "http://127.0.0.1:8000")
-    colima_socket = Path.home() / ".colima/default/docker.sock"
-    docker_host = os.getenv("DOCKER_HOST") or (
-        f"unix://{colima_socket}" if colima_socket.exists() else "unix:///var/run/docker.sock")
+    if platform.system() == "Windows":
+        # Docker Desktop on Windows 通过 named pipe 暴露引擎。
+        docker_host = os.getenv("DOCKER_HOST") or "npipe:////./pipe/docker_engine"
+    else:
+        colima_socket = Path.home() / ".colima/default/docker.sock"
+        docker_host = os.getenv("DOCKER_HOST") or (
+            f"unix://{colima_socket}" if colima_socket.exists() else "unix:///var/run/docker.sock")
     config = {
         "root_dir": root, "runtime_dir": root,
         "llm_config": cfg, "chat_config": cfg.chat,
@@ -258,7 +263,7 @@ def frontend_page():
     return FileResponse(index)
 
 
-for route in ("/", "/tasks", "/knowledge", "/research", "/tools", "/experiments", "/demo/expense"):
+for route in ("/", "/tasks", "/knowledge", "/tools", "/experiments", "/demo/expense"):
     app.add_api_route(route, frontend_page, methods=["GET"], include_in_schema=False)
 app.add_api_route("/runs/{run_id}", frontend_page, methods=["GET"], include_in_schema=False)
 BASE_ROUTES = tuple(app.router.routes)

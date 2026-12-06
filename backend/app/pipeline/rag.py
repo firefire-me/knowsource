@@ -6,7 +6,7 @@ KnowledgeBase 负责一次性构建索引；RAGPipeline 每次问答复用同一
 from __future__ import annotations
 
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from ..llm.config import LLMConfig, load_llm_config
@@ -19,11 +19,11 @@ from ..store.vector_store import VectorStore
 from .chunker import build_chunks, split_by_level
 from .embedder import HashingEmbedder
 from .generator import GeneratedAnswer
-from .guardrail import Guardrail, GuardrailDecision
+from .guardrail import Guardrail
 from .models import Chunk
 from .parser import parse_file
 from .query_understanding import SynonymExpander
-from .retrieval import HybridRetriever, RetrievalResult
+from .retrieval import HybridRetriever
 
 REJECT_TEMPLATE = "没有找到相关信息。"
 

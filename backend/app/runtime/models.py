@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Any
@@ -38,13 +37,6 @@ class RuntimeRepositoryError(RuntimeStoreError):
 
 class RuntimeArtifactError(RuntimeStoreError):
     """ArtifactStore 受控读写错误。"""
-
-
-@dataclass(frozen=True)
-class JsonBlob:
-    """标记已经过安全序列化的 JSON 文本。"""
-
-    text: str
 
 
 def utc_now() -> str:

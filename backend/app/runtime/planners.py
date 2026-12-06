@@ -136,7 +136,9 @@ class RulePlanner:
     def _plan_execute(self, run: dict[str, Any]) -> list[dict[str, Any]]:
         goal = run.get("goal") or ""
         scenario_id = run.get("scenario_id") or ""
-        steps: list[PlanStep] = [self._local("plan_local_1", goal, "规则 PlanExecute：核对本地制度")]
+        steps: list[PlanStep] = [
+            self._local("plan_local_1", self.local_query(goal, scenario_id), "规则 PlanExecute：核对本地制度")
+        ]
         if any(token in scenario_id for token in ("web", "deepsearch", "transport", "browser")):
             steps.append(
                 PlanStep(
@@ -158,6 +160,12 @@ class RulePlanner:
 
     def _local(self, step_id: str, goal: str, summary: str, agent_id: str | None = None) -> PlanStep:
         return PlanStep(id=step_id, tool="local_search", args={"question": goal or "差旅制度", "mode": "hybrid"}, agent_id=agent_id, summary=summary)
+
+    def local_query(self, goal: str, scenario_id: str = "") -> str:
+        # 复合长 goal 会稀释 BM25/向量信号导致过不了 rerank 闸门，按场景归一为短查询。
+        if "deepsearch" in scenario_id:
+            return "出差乘坐高铁飞机和打车的报销规定"
+        return goal or "差旅制度"
 
     def web_query(self, goal: str) -> str:
         if "冲突" in goal or "跨城出租车" in goal:

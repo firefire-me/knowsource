@@ -93,6 +93,7 @@ class BrowserToolManager:
         self._browser = None
         self._sessions: dict[str, BrowserSession] = {}
         self._lock = asyncio.Lock()
+        self._probe_cache: tuple[float, tuple[bool, str]] | None = None
 
     def specs(self) -> dict[str, ToolSpec]:
         return {
@@ -145,6 +146,17 @@ class BrowserToolManager:
             return False
 
     def probe_ready(self) -> tuple[bool, str]:
+        # sync_playwright() 每次都会拉起一个 Node driver 子进程（约 0.6s），
+        # Chrome 就绪状态不会秒级变化，按 TTL 缓存避免 capabilities 轮询反复起停进程。
+        ttl = float(self.config.get("browser_probe_ttl", 60.0))
+        now = time.monotonic()
+        if self._probe_cache is not None and now - self._probe_cache[0] <= ttl:
+            return self._probe_cache[1]
+        result = self._detect_ready()
+        self._probe_cache = (now, result)
+        return result
+
+    def _detect_ready(self) -> tuple[bool, str]:
         if not self.available():
             return False, "playwright_unavailable"
         configured = self.config.get("browser_executable_path")

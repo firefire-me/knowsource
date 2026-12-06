@@ -1,5 +1,4 @@
 """Server-owned demo inputs; neither prices nor evaluator answers come from an LLM."""
-from pathlib import Path
 from typing import Any
 
 from ..settings import PROJECT_ROOT

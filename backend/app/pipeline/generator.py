@@ -10,7 +10,6 @@ import re
 from dataclasses import dataclass
 
 from ..settings import GeneratorConfig
-from .models import Chunk
 from .query_understanding import QueryPlan
 from .retrieval import RetrievalResult
 

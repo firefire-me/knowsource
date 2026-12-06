@@ -43,17 +43,17 @@ class ToolGateway:
         }
 
     def capabilities(self) -> list[dict[str, Any]]:
-        specs = self._spec_models()
         return [
             {
                 "name": spec.name,
                 "capability": spec.capability,
                 "effect_type": spec.effect_type,
                 "timeout": spec.timeout,
-                "ready": self._probe(spec.name)[0],
-                "status": self._probe(spec.name)[1],
+                "ready": ready,
+                "status": status,
             }
-            for spec in specs.values()
+            for spec in self._spec_models().values()
+            for ready, status in [self._probe(spec.name)]
         ]
 
     def spec(self, name: str) -> dict[str, Any]:
@@ -96,9 +96,6 @@ class ToolGateway:
     async def sessioninfo(self, session_id: str | None = None) -> dict[str, Any]:
         return await self.browser.sessioninfo(session_id)
 
-    async def restore_browser_session(self, session_id: str, url: str, context: dict[str, Any] | None = None) -> dict[str, Any]:
-        return await self.browser.restore_session(session_id, url, dict(context or {}))
-
     async def close(self) -> None:
         await self.browser.close()
 
@@ -119,39 +116,28 @@ class ToolGateway:
         return specs
 
     def _probe(self, name: str) -> tuple[bool, str]:
-        ttl = float(self.config.get("capability_probe_ttl", 5.0))
+        ttl = float(self.config.get("capability_probe_ttl", 60.0))
         now = time.monotonic()
         cached = self._probe_cache.get(name)
         if cached and now - cached[0] <= ttl:
             return cached[1], cached[2]
-        ready = self._ready(name)
-        status = self._status(name, ready=ready)
+        ready, status = self._detect(name)
         self._probe_cache[name] = (now, ready, status)
         return ready, status
 
-    def _ready(self, name: str) -> bool:
+    def _detect(self, name: str) -> tuple[bool, str]:
         if name == "local_search":
-            return self.kb is not None and hasattr(self.kb, "retriever")
+            ready = self.kb is not None and hasattr(self.kb, "retriever")
+            return ready, "ready" if ready else "unavailable"
         if name == "web_search":
-            return bool(self.config.get("tavily_api_key") or self.config.get("tavily_replay_path"))
+            if self.config.get("tavily_api_key") or self.config.get("tavily_replay_path"):
+                return True, "ready"
+            return False, "unconfigured"
         if name == "python_execute":
-            return self.python_execute.probe_ready()[0]
+            return self.python_execute.probe_ready()
         if name.startswith("browser_"):
-            return self.browser.probe_ready()[0]
-        return False
-
-    def _status(self, name: str, *, ready: bool | None = None) -> str:
-        if ready is None:
-            ready = self._ready(name)
-        if ready:
-            return "ready"
-        if name == "web_search":
-            return "live_unconfigured_replay_available" if self.config.get("tavily_replay_path") else "unconfigured"
-        if name == "python_execute":
-            return self.python_execute.probe_ready()[1]
-        if name.startswith("browser_"):
-            return self.browser.probe_ready()[1]
-        return "unavailable"
+            return self.browser.probe_ready()
+        return False, "unavailable"
 
 
 def _config_to_dict(config: Any) -> dict[str, Any]:
@@ -164,11 +150,3 @@ def _config_to_dict(config: Any) -> dict[str, Any]:
     if hasattr(config, "__dict__"):
         return dict(config.__dict__)
     return {}
-
-
-def _module_available(name: str) -> bool:
-    try:
-        __import__(name)
-    except ModuleNotFoundError:
-        return False
-    return True

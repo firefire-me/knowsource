@@ -12,16 +12,13 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  BellRing,
   CheckCircle2,
-  CirclePause,
-  CirclePlay,
   ClipboardCheck,
   Cpu,
   Database,
   FileDown,
   FlaskConical,
-  GitBranch,
-  Globe2,
   History,
   ListChecks,
   Loader2,
@@ -30,7 +27,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
   Square,
   TerminalSquare,
   WifiOff,
@@ -98,7 +94,6 @@ const SOURCE_LABEL: Record<SourceMode, string> = { replay: "预置资料", live:
 const NAV = [
   { path: "/tasks", label: "任务", icon: ListChecks },
   { path: "/knowledge", label: "知识", icon: Database },
-  { path: "/research", label: "研究", icon: Globe2 },
   { path: "/tools", label: "工具", icon: Wrench },
   { path: "/experiments", label: "实验", icon: FlaskConical },
 ];
@@ -357,10 +352,16 @@ function RunPicker({
         onValueChange={onChange}
         options={[
           { value: "", label: "未选择" },
-          ...runs.map((run) => ({
-            value: run.run_id,
-            label: `${run.run_id} · ${STATUS_LABEL[run.status] ?? run.status}`,
-          })),
+          ...runs.map((run) => {
+            const goal = run.goal?.trim();
+            const shortGoal = goal
+              ? (goal.length > 24 ? `${goal.slice(0, 24)}…` : goal)
+              : run.run_id;
+            return {
+              value: run.run_id,
+              label: `${shortGoal} · ${STATUS_LABEL[run.status] ?? run.status}`,
+            };
+          }),
         ]}
       />
     </Field>
@@ -405,6 +406,12 @@ function useRunDetails(runId: string) {
   useEffect(() => {
     if (!runId || isTerminal(run?.status)) return;
     const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream?after=${lastSeqRef.current}`);
+    source.onopen = () => {
+      // 首次连接或断线自动重连后主动同步一次，避免错过终态事件导致状态永久停留在运行中。
+      void getRun(runId).then((value) => {
+        if (activeRunIdRef.current === runId) setRun(value);
+      }).catch(() => undefined);
+    };
     source.onmessage = (message) => {
       setStreamError("");
       try {
@@ -437,11 +444,13 @@ function useRunDetails(runId: string) {
 function TasksPage({
   runs,
   capabilities,
+  capsReady,
   onRefreshRuns,
   navigate,
 }: {
   runs: Run[];
   capabilities: CapabilitiesResponse | null;
+  capsReady: boolean;
   onRefreshRuns: () => Promise<void>;
   navigate: (path: string) => void;
 }) {
@@ -472,6 +481,16 @@ function TasksPage({
       setGoal(selected.goal);
       if (selected.preset) setPreset(selected.preset);
     }
+  };
+
+  // 当前场景的推荐模式，仅用于 UI 提示；用户仍可手动切换到任意模式。
+  const selectedScenario = capabilities?.scenarios?.find((scenario) => scenario.scenario_id === scenarioId);
+
+  // 模式与场景是两个正交维度：手动切换模式只改变模式本身，不反向改动场景；
+  // 场景的推荐模式仅在用户切换场景时单向回填（见 handleScenario）。
+  const handlePresetChange = (value: string) => {
+    if (!value) return;
+    setPreset(value as RunPreset);
   };
 
   const handleCreate = async () => {
@@ -515,6 +534,9 @@ function TasksPage({
           新建运行
           <span className="sub text-xs font-normal text-muted-foreground">默认使用规则规划和预置资料</span>
         </div>
+        {!capsReady ? (
+          <LoadingLine>正在加载运行能力…</LoadingLine>
+        ) : (
         <div className="task-composer grid gap-3.5">
           <Field label="目标" className="field wide col-span-full">
             <Textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} />
@@ -533,7 +555,7 @@ function TasksPage({
               ]}
             />
           </Field>
-          <ToggleGroup type="single" value={preset} onValueChange={(value) => value && setPreset(value as RunPreset)}
+          <ToggleGroup type="single" value={preset} onValueChange={handlePresetChange}
             variant="outline" className="segmented grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="选择预设">
             {PRESETS.map((item) => (
               <ToggleGroupItem
@@ -541,7 +563,12 @@ function TasksPage({
                 value={item.id}
                 className="h-auto min-h-20 min-w-0 flex-col items-start justify-center gap-1 bg-background px-3 py-3 text-left whitespace-normal data-[state=on]:border-primary/70 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
               >
-                <b className="text-sm font-semibold">{item.label}</b>
+                <b className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                  {item.label}
+                  {selectedScenario?.preset === item.id && (
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-normal leading-none text-primary">场景推荐</span>
+                  )}
+                </b>
                 <span className="text-xs font-normal text-muted-foreground">{item.hint}</span>
               </ToggleGroupItem>
             ))}
@@ -572,6 +599,7 @@ function TasksPage({
             </Button>
           </ActionBar>
         </div>
+        )}
       </Panel>
 
       <Panel className="section">
@@ -699,92 +727,6 @@ function KnowledgePage({ meta }: { meta: Meta | null }) {
   );
 }
 
-function ResearchPage({
-  runs,
-  capabilities,
-  navigate,
-  onRefreshRuns,
-}: {
-  runs: Run[];
-  capabilities: CapabilitiesResponse | null;
-  navigate: (path: string) => void;
-  onRefreshRuns: () => Promise<void>;
-}) {
-  const [runId, setRunId] = useState(runs[0]?.run_id ?? "");
-  const { run, loading, error, refresh } = useRunDetails(runId);
-  const [creating, setCreating] = useState(false);
-  const webEvidence = (run?.evidence ?? run?.result?.citations ?? []).filter((item) => item.source_type === "web");
-  const localEvidence = (run?.evidence ?? run?.result?.citations ?? []).filter((item) => item.source_type !== "web");
-
-  useEffect(() => {
-    if (!runId && runs[0]) setRunId(runs[0].run_id);
-  }, [runId, runs]);
-
-  const createDemo = async () => {
-    const scenario = capabilities?.scenarios?.find((item) => item.scenario_id === "deepsearch-city-transport");
-    setCreating(true);
-    try {
-      const next = await createRun({
-        goal: scenario?.goal ?? "演示差旅制度、外部交通说明与计算取证的联网研究流程。",
-        preset: scenario?.preset ?? "multi_agent",
-        planner_mode: "demo",
-        source_mode: "replay",
-        scenario_id: scenario?.scenario_id,
-        request_key: newRequestKey("research-demo"),
-      });
-      await onRefreshRuns();
-      navigate(`/runs/${next.run_id}`);
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  return (
-    <>
-      <PageHeader title="联网研究" eyebrow="Deep Search 补证视角">
-        <Button variant="default" className="primary-action w-full font-semibold sm:w-auto" onClick={createDemo} disabled={creating}>
-          <Play size={14} /> 新建研究
-        </Button>
-        <RunPicker runs={runs} value={runId} onChange={setRunId} />
-        <Button variant="outline" className="ghost-action w-full text-muted-foreground sm:w-auto" onClick={refresh} disabled={!runId}>
-          <RefreshCw size={14} /> 刷新
-        </Button>
-      </PageHeader>
-      <ApiError message={error} />
-      {loading && <LoadingLine>正在读取运行证据</LoadingLine>}
-      {run ? (
-        <>
-          <ResultPanel run={run} />
-          <div className="two-column grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            <Panel className="section">
-              <div className="section-title mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-                <span className="step-no inline-flex size-[22px] shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs text-primary">W</span>
-                外部来源
-                <span className="sub text-xs font-normal text-muted-foreground">只展示真实 web evidence</span>
-              </div>
-              <EvidenceList evidence={webEvidence} />
-            </Panel>
-            <Panel className="section">
-              <div className="section-title mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
-                <span className="step-no inline-flex size-[22px] shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs text-primary">L</span>
-                本地与计算来源
-                <span className="sub text-xs font-normal text-muted-foreground">用于对照政策和计算口径</span>
-              </div>
-              <EvidenceList evidence={localEvidence} />
-            </Panel>
-          </div>
-        </>
-      ) : (
-        <EmptyState
-          title="还没有可研究的运行"
-          body="创建演示任务后，本页会从运行详情中读取真实证据、来源和缺口。"
-          action={{ label: "创建演示任务", onClick: createDemo, disabled: creating }}
-        />
-      )}
-    </>
-  );
-}
-
 function ToolsPage({
   runs,
   capabilities,
@@ -800,9 +742,25 @@ function ToolsPage({
   const { run, loading, error, refresh } = useRunDetails(runId);
   const [creating, setCreating] = useState(false);
 
+  // SSE 之外的轮询兜底：列表中当前运行未结束时定时同步详情与列表，终态后自动停止。
+  // 启停以 runs 列表状态为准——SSE 可能让本地详情先变终态，但下拉标签依赖列表数据。
+  const listedRun = runs.find((item) => item.run_id === runId);
   useEffect(() => {
-    if (!runId && runs[0]) setRunId(runs[0].run_id);
-  }, [runId, runs]);
+    if (!runId || (listedRun && isTerminal(listedRun.status))) return;
+    const timer = window.setInterval(() => {
+      void refresh();
+      void onRefreshRuns();
+    }, RUNS_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [runId, listedRun?.status, refresh, onRefreshRuns]);
+  const runAutoSelected = useRef(false);
+
+  useEffect(() => {
+    if (!runAutoSelected.current && runs[0]) {
+      runAutoSelected.current = true;
+      setRunId(runs[0].run_id);
+    }
+  }, [runs]);
 
   const createDemo = async () => {
     const scenario = capabilities?.scenarios?.find((item) => item.scenario_id === "browser-expense-submit");
@@ -995,6 +953,30 @@ function RunDetailPage({ runId, navigate, onRefreshRuns }: { runId: string; navi
   const { run, events, loading, error, streamError, refresh, setRun } = useRunDetails(runId);
   const [actionBusy, setActionBusy] = useState("");
   const [actionError, setActionError] = useState("");
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const approvalSectionRef = useRef<HTMLDivElement | null>(null);
+  const prevWaitingApproval = useRef(false);
+
+  const pendingApprovalCount = run?.approvals?.filter((item) => item.status === "pending").length ?? 0;
+  const waitingApproval = run?.status === "waiting_input" && pendingApprovalCount > 0;
+
+  // 仅在"进入待审批"的边沿自动展开并定位一次；用户之后手动折叠不会被轮询反复弹开。
+  useEffect(() => {
+    if (waitingApproval && !prevWaitingApproval.current) {
+      setApprovalOpen(true);
+      requestAnimationFrame(() =>
+        approvalSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+    }
+    prevWaitingApproval.current = waitingApproval;
+  }, [waitingApproval]);
+
+  const revealApprovals = () => {
+    setApprovalOpen(true);
+    requestAnimationFrame(() =>
+      approvalSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+  };
 
   const doAction = async (action: "pause" | "resume" | "cancel") => {
     setActionBusy(action);
@@ -1040,13 +1022,26 @@ function RunDetailPage({ runId, navigate, onRefreshRuns }: { runId: string; navi
               <span className="sub text-xs font-normal text-muted-foreground">按钮只在当前状态可用时显示</span>
             </div>
             <RunSummaryStrip run={run} />
+            {waitingApproval && (
+              <button
+                type="button"
+                onClick={revealApprovals}
+                className="mb-3 flex w-full items-start gap-2.5 rounded-lg border border-primary/50 bg-primary/10 px-3.5 py-3 text-left text-sm text-primary transition-colors hover:bg-primary/15"
+              >
+                <BellRing size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  有 {pendingApprovalCount} 项工具调用正在等待人工审批，运行已暂停。
+                  <span className="font-semibold">点击前往下方「人工审批」面板</span>批准或拒绝后才会继续。
+                </span>
+              </button>
+            )}
             <ActionBar className="button-row gap-2.5">
               {canPause && (
                 <Button variant="outline" onClick={() => doAction("pause")} disabled={actionBusy === "pause"}>
                   <Pause size={14} /> 暂停
                 </Button>
               )}
-              {canResume && (
+              {canResume && !waitingApproval && (
                 <Button variant="outline" onClick={() => doAction("resume")} disabled={actionBusy === "resume"}>
                   <RotateCcw size={14} /> 继续
                 </Button>
@@ -1062,10 +1057,13 @@ function RunDetailPage({ runId, navigate, onRefreshRuns }: { runId: string; navi
           <Collapsible title="计划与子 Agent" summary={`${run.plan?.length ?? 0} 个步骤`}>
             <PlanView run={run} />
           </Collapsible>
-          <Collapsible title="人工审批" summary={`${run.approvals?.length ?? 0} 个审批`}
-                       defaultOpen={run.status === "waiting_input"}>
-            <ApprovalList run={run} onChanged={refresh} />
-          </Collapsible>
+          <div ref={approvalSectionRef}>
+            <Collapsible title="人工审批"
+                         summary={`${pendingApprovalCount} 项待审批 · 共 ${run.approvals?.length ?? 0} 个审批`}
+                         open={approvalOpen} onOpenChange={setApprovalOpen}>
+              <ApprovalList run={run} onChanged={refresh} />
+            </Collapsible>
+          </div>
           <Collapsible title="工具调用与恢复核对" summary={`${run.tool_calls?.length ?? 0} 次调用`}>
             <ToolCallList run={run} />
           </Collapsible>
@@ -1435,6 +1433,7 @@ export default function App() {
   const [path, setPath] = useState(() => window.location.pathname || "/tasks");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [capabilities, setCapabilities] = useState<CapabilitiesResponse | null>(null);
+  const [capsReady, setCapsReady] = useState(false);
   const [runs, setRuns] = useState<Run[]>([]);
   const [bootError, setBootError] = useState("");
   const runsRequest = useRef<Promise<Run[] | null> | null>(null);
@@ -1479,7 +1478,7 @@ export default function App() {
 
   useEffect(() => {
     getMeta().then(setMeta).catch(() => undefined);
-    getCapabilities().then(setCapabilities).catch(() => undefined);
+    getCapabilities().then(setCapabilities).catch(() => undefined).finally(() => setCapsReady(true));
     void refreshRuns();
   }, [refreshRuns]);
 
@@ -1556,14 +1555,12 @@ export default function App() {
           <RunDetailPage runId={decodeURIComponent(runMatch[1])} navigate={navigate} onRefreshRuns={refreshRuns} />
         ) : path === "/knowledge" ? (
           <KnowledgePage meta={meta} />
-        ) : path === "/research" ? (
-          <ResearchPage runs={runs} capabilities={capabilities} navigate={navigate} onRefreshRuns={refreshRuns} />
         ) : path === "/tools" ? (
           <ToolsPage runs={runs} capabilities={capabilities} navigate={navigate} onRefreshRuns={refreshRuns} />
         ) : path === "/experiments" ? (
           <ExperimentsPage />
         ) : (
-          <TasksPage runs={runs} capabilities={capabilities} navigate={navigate} onRefreshRuns={refreshRuns} />
+          <TasksPage runs={runs} capabilities={capabilities} capsReady={capsReady} navigate={navigate} onRefreshRuns={refreshRuns} />
         )}
       </main>
     </div>

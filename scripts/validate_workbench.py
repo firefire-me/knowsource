@@ -96,7 +96,7 @@ async def main(base_url: str, output: Path, existing_run_id: str | None = None,
             page = await browser.new_page(viewport={"width": width, "height": height})
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
-            for path in ("/tasks", f"/runs/{run_id}", "/knowledge", "/research", "/tools", "/experiments"):
+            for path in ("/tasks", f"/runs/{run_id}", "/knowledge", "/tools", "/experiments"):
                 await page.goto(base_url + path, wait_until="networkidle")
                 await page.locator(".page-head h2").wait_for()
                 title = await page.locator(".page-head h2").inner_text()

@@ -218,7 +218,7 @@ python -m backend.app.cli eval --mode hybrid --compare bm25
 
 ## 网页工作台
 
-六个页面覆盖完整工作流：`/tasks`（创建任务、选择四种引擎与故障场景）、`/runs/{id}`（结果、证据、计划、审批、checkpoint 与 SSE 事件轨迹）、`/knowledge`（RAG 问答与检索漏斗）、`/research`（拆题补证研究）、`/tools`（Python 与浏览器任务）、`/experiments`（评测指标与 JSON 报告下载）。
+五个页面覆盖完整工作流：`/tasks`（创建任务、选择四种引擎与故障场景）、`/runs/{id}`（结果、证据、计划、审批、checkpoint 与 SSE 事件轨迹）、`/knowledge`（RAG 问答与检索漏斗）、`/tools`（Python 与浏览器任务）、`/experiments`（评测指标与 JSON 报告下载）。
 
 开发模式下后端运行于 8000 端口、Vite 前端运行于 5174 端口（`/api` 已代理）：
 

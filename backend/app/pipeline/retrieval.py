@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ..settings import RetrievalConfig
 from ..store.bm25_index import BM25Index

@@ -7,11 +7,20 @@ interface Props {
   title: string;
   summary?: string;
   defaultOpen?: boolean;
+  /** 受控开合状态；传入后组件变为受控模式，内部不再自管状态 */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }
 
-export default function Collapsible({ title, summary, defaultOpen = false, children }: Props) {
-  const [open, setOpen] = useState(defaultOpen);
+export default function Collapsible({ title, summary, defaultOpen = false, open: openProp, onOpenChange, children }: Props) {
+  const [innerOpen, setInnerOpen] = useState(defaultOpen);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : innerOpen;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setInnerOpen(next);
+    onOpenChange?.(next);
+  };
   return (
     <Root open={open} onOpenChange={setOpen} className="collapsible mb-4 overflow-hidden rounded-lg border border-border bg-card">
       <CollapsibleTrigger asChild>
