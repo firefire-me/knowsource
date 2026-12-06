@@ -19,24 +19,52 @@ docker --version
 docker compose version
 
 echo "==> [2/5] 拉取或更新代码到 ${APP_DIR}"
+# 国内服务器访问 GitHub 抖动时的通用 Git 抗弱网参数：
+# 强制 HTTP/1.1、500MB 缓冲避免 RPC failed、低速容忍放宽到 100B/s 持续 60s
+GIT_NET_OPTS=(
+  -c http.version=HTTP/1.1
+  -c http.postBuffer=524288000
+  -c http.lowSpeedLimit=100
+  -c http.lowSpeedTime=60
+)
+MAX_ATTEMPTS=5
 if [ -d "${APP_DIR}/.git" ]; then
-  # 国内网络访问 GitHub 偶发抖动：HTTP/1.1 + 低速超时 + 最多 3 次退避重试
+  # 最多 5 次递增退避重试（15/30/45/60 秒），覆盖持续数分钟的网络抖动
   pull_ok=0
-  for attempt in 1 2 3; do
-    if GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 \
-      git -C "${APP_DIR}" -c http.version=HTTP/1.1 pull --ff-only; then
+  for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
+    if git -C "${APP_DIR}" "${GIT_NET_OPTS[@]}" pull --ff-only; then
       pull_ok=1
       break
     fi
-    echo "git pull 第 ${attempt}/3 次失败，10 秒后重试..." >&2
-    sleep 10
+    if [ "${attempt}" -lt "${MAX_ATTEMPTS}" ]; then
+      wait_seconds=$((attempt * 15))
+      echo "git pull 第 ${attempt}/${MAX_ATTEMPTS} 次失败，${wait_seconds} 秒后重试..." >&2
+      sleep "${wait_seconds}"
+    fi
   done
   if [ "$pull_ok" -ne 1 ]; then
     echo "代码拉取连续失败，请稍后检查服务器到 GitHub 的网络" >&2
     exit 1
   fi
 else
-  git clone "${REPO_URL}" "${APP_DIR}"
+  clone_ok=0
+  for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
+    if git "${GIT_NET_OPTS[@]}" clone "${REPO_URL}" "${APP_DIR}"; then
+      clone_ok=1
+      break
+    fi
+    if [ "${attempt}" -lt "${MAX_ATTEMPTS}" ]; then
+      wait_seconds=$((attempt * 15))
+      echo "git clone 第 ${attempt}/${MAX_ATTEMPTS} 次失败，${wait_seconds} 秒后重试..." >&2
+      sleep "${wait_seconds}"
+    fi
+    # 失败会留下残缺目录，清理后再重试
+    rm -rf "${APP_DIR}"
+  done
+  if [ "$clone_ok" -ne 1 ]; then
+    echo "代码克隆连续失败，请稍后检查服务器到 GitHub 的网络" >&2
+    exit 1
+  fi
 fi
 cd "${APP_DIR}"
 
