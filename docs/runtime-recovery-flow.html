@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>KnowSource 运行时数据沉淀与崩溃恢复流程</title>
+<script src="./assets/mermaid.min.js"></script>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; margin: 0; padding: 32px 40px; background: #f8fafc; color: #0f172a; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin: 36px 0 12px; padding-left: 10px; border-left: 4px solid #3b82f6; }
+  .sub { color: #64748b; font-size: 13px; margin-bottom: 8px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+  .mermaid { display: flex; justify-content: center; }
+  .note { background: #fef9c3; border: 1px solid #ca8a04; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<h1>运行时数据沉淀与崩溃恢复流程</h1>
+<p class="sub">app.db（业务 JSON 文本） × langgraph.db（LangGraph msgpack） × run_id / thread_id 接力</p>
+
+<h2>图一：正常执行 —— 内存动作一路沉淀到两个硬盘库</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TB
+    API["POST /api/runs 建单&lt;br/&gt;（前端 / API）"]
+
+    subgraph MEM["内存 worker 进程（崩溃即清空）"]
+        RUN["worker 抢租约后执行图节点&lt;br/&gt;retrieve → calc → …"]
+    end
+
+    subgraph BIZ["app.db 业务库（JSON 文本，可审计）"]
+        TR["runs：一行档案&lt;br/&gt;run_id ＋ thread_id / status / version / 租约"]
+        TC["tool_calls：call_key 贴纸&lt;br/&gt;＋ arguments_hash / result_json"]
+        AP["approvals：input_hash 审批单&lt;br/&gt;（interrupt 时生成）"]
+        EV["events：只追加事件流水"]
+        CR["checkpoint_refs：检查点台账"]
+    end
+
+    subgraph LG["langgraph.db 框架库（msgpack 二进制）"]
+        CP["checkpoints：节点快照链"]
+        WR["writes：状态通道内容块"]
+    end
+
+    API --&gt;|"① INSERT 一行，同时生成 run_id / thread_id" | TR
+    TR --&gt;|"② 按 run_id 抢租约 lease"| RUN
+    RUN --&gt;|"③ 每次工具调用写入贴纸"| TC
+    RUN --&gt;|"全程追加事件"| EV
+    RUN --&gt;|"需要人工时 interrupt"| AP
+    RUN --&gt;|"④ 节点交卷，按 thread_id 自动存档"| CP
+    CP --- WR
+    RUN --&gt;|"登记 checkpoint_id"| CR
+    CR -. "引用" .-&gt; CP
+    RUN -. "心跳续租 / 状态变更 version+1" .-&gt; TR
+
+    classDef store fill:#eef6ff,stroke:#3b82f6,color:#0f172a
+    classDef mem fill:#fff7ed,stroke:#f97316,color:#0f172a
+    class TR,TC,AP,EV,CR,CP,WR store
+    class RUN mem
+</pre>
+</div>
+
+<h2>图二：崩溃恢复 —— run_id 找案卷，thread_id 搬快照，哈希对账</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TB
+    BOOM(("💥 进程崩溃&lt;br/&gt;内存清空，硬盘不动"))
+    NEW["新进程冷启动 worker（内存全新）"]
+    SCAN["① 一条 SQL 扫描 runs：&lt;br/&gt;未结案 且 租约已过期 → 标记 interrupted"]
+    RIDBOX["② 拿到 runs 行里的 run_id 与 thread_id"]
+    SNAP["③ 按 thread_id 读 langgraph.db&lt;br/&gt;最新 checkpoint + writes，图状态原样复活"]
+    MATCH["④ 逐步重算 call_key，回 tool_calls 对账"]
+    DECIDE{"贴纸是否命中？"}
+    REUSE["复用旧结果，记 tool_reused&lt;br/&gt;工具不重复执行（如 retrieve）"]
+    EXEC["未命中：先核对 approvals 审批指纹&lt;br/&gt;通过后才真正执行（如容器 Python，仅一次）"]
+    DONE["⑤ UPDATE runs：status=completed&lt;br/&gt;清空 lease_owner / lease_expires_at"]
+
+    BOOM --&gt;|"进程重启"| NEW
+    NEW --&gt; SCAN
+    SCAN --&gt; RIDBOX
+    RIDBOX --&gt; SNAP
+    SNAP --&gt; MATCH
+    MATCH --&gt; DECIDE
+    DECIDE --&gt;|"命中"| REUSE
+    DECIDE --&gt;|"未命中"| EXEC
+    REUSE --&gt; DONE
+    EXEC --&gt; DONE
+
+    classDef boom fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef mem fill:#fff7ed,stroke:#f97316,color:#0f172a
+    classDef biz fill:#eef6ff,stroke:#3b82f6,color:#0f172a
+    classDef done fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    class BOOM boom
+    class NEW,SNAP,MATCH mem
+    class SCAN,RIDBOX,REUSE,EXEC biz
+    class DONE done
+</pre>
+</div>
+
+<h2>图三：run_id 与 thread_id 为什么是两个 ID</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart LR
+    subgraph BIZ2["业务层（app.db，对外 API 契约）"]
+        RID["run_id（run_ 前缀）&lt;br/&gt;一次执行的案卷号&lt;br/&gt;状态机 / 预算 / 租约 / 审批 / 事件&lt;br/&gt;REST: /api/runs/run_id"]
+    end
+
+    subgraph LG2["框架层（langgraph.db，LangGraph 配置键）"]
+        TID["thread_id（thread_ 前缀）&lt;br/&gt;一条持久会话线&lt;br/&gt;检查点链 / interrupt 后续跑"]
+        NS0["主图 checkpoint_ns = 空"]
+        NS1["子图 checkpoint_ns = local_agent:uuid"]
+    end
+
+    RID -. "runs 行登记，当前严格 1:1" .-&gt; TID
+    TID --&gt; NS0
+    TID --&gt; NS1
+    NOTE["扩展位：1 条 thread 可承载 N 次 run&lt;br/&gt;（多轮追问 / 失败续跑），故两个 ID 不合并"]
+    TID -.-&gt; NOTE
+
+    classDef biz fill:#eef6ff,stroke:#3b82f6,color:#0f172a
+    classDef fw fill:#ecfdf5,stroke:#10b981,color:#0f172a
+    classDef note fill:#fef9c3,stroke:#ca8a04,color:#713f12
+    class RID biz
+    class TID,NS0,NS1 fw
+    class NOTE note
+</pre>
+</div>
+
+<h2>一句话记忆</h2>
+<div class="note">
+  ① <b>写操作一路向硬盘沉淀</b>：业务事实进 app.db（人读得懂的 JSON），图状态进 langgraph.db（框架私有 msgpack）；<br/>
+  ② <b>崩溃只清空内存</b>：恢复先用 run_id 捞到过期租约的案卷，再用案卷上的 thread_id 把检查点搬回内存；<br/>
+  ③ <b>靠哈希对账决定复用</b>：重算 call_key 命中历史贴纸就复用结果，参数改一个字哈希雪崩，必须重新执行、重新审批。
+</div>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, securityLevel: "loose", theme: "default",
+    flowchart: { curve: "basis", nodeSpacing: 40, rankSpacing: 55 },
+    fontFamily: 'Microsoft YaHei, PingFang SC, sans-serif' });
+</script>
+</body>
+</html>
