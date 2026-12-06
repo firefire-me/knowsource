@@ -69,6 +69,10 @@ def create_runtime_router(manager: Any, repository: Any, artifacts: Any,
         return {
             "tools": await asyncio.to_thread(gateway.capabilities),
             "planner": {"demo": True, "llm": bool(config.get("llm_enabled"))},
+            "source_modes": {
+                "replay": bool(config.get("tavily_replay_path")),
+                "live": bool(config.get("tavily_api_key")),
+            },
             "presets": ["workflow", "react", "plan_execute", "multi_agent"],
             "scenarios": SCENARIOS,
             "budgets": {k: v for k, v in DEFAULT_BUDGET.items() if k.startswith("max_")},

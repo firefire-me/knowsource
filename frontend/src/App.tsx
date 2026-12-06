@@ -463,6 +463,14 @@ function TasksPage({
   const scenarioInitialized = useRef(Boolean(firstScenario));
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const liveSourceReady = capabilities?.source_modes?.live ?? false;
+
+  // 后端未配置 TAVILY_API_KEY 时，实时获取不可用，强制回退到预置资料
+  useEffect(() => {
+    if (sourceMode === "live" && !liveSourceReady) {
+      setSourceMode("replay");
+    }
+  }, [liveSourceReady, sourceMode]);
 
   useEffect(() => {
     if (!scenarioInitialized.current && firstScenario) {
@@ -591,7 +599,14 @@ function TasksPage({
                 label="来源"
                 value={sourceMode}
                 onValueChange={(value) => setSourceMode(value as "replay" | "live")}
-                options={[{ value: "replay", label: SOURCE_LABEL.replay }, { value: "live", label: SOURCE_LABEL.live }]}
+                options={[
+                  { value: "replay", label: SOURCE_LABEL.replay },
+                  {
+                    value: "live",
+                    label: liveSourceReady ? SOURCE_LABEL.live : `${SOURCE_LABEL.live}（未配置 Key）`,
+                    disabled: !liveSourceReady,
+                  },
+                ]}
               />
             </Field>
             <Button variant="default" className="primary-action w-full font-semibold sm:w-auto" onClick={handleCreate} disabled={creating}>

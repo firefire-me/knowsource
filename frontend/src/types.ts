@@ -258,6 +258,7 @@ export interface Scenario {
 export interface CapabilitiesResponse {
   tools: ToolCapability[];
   planner: { demo: boolean; llm: boolean };
+  source_modes?: { replay: boolean; live: boolean };
   presets: RunPreset[];
   scenarios: Scenario[];
   budgets?: Budget;
