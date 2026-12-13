@@ -25,7 +25,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    # 离线确定性内核：不请求任何 LM/搜索 API，面试演示可复现
+    # 离线确定性内核：不请求任何 LM/搜索 API，离线演示可复现
     KNOWSOURCE_OFFLINE=true \
     KNOWSOURCE_BROWSER_HEADLESS=true \
     KNOWSOURCE_RUNTIME_DIR=data/runtime
