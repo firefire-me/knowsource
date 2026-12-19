@@ -56,10 +56,10 @@ class GeneratorConfig:
 
 @dataclass(frozen=True)
 class GuardrailConfig:
-    # rerank 归一化分数低于该值即拒答。初始值依据 18 用例分数分布：
-    # 拒答题 top1 最高 0.126、应答題 top1 最低 0.142，取两者之间；
-    # M2 阈值扫描会输出权衡曲线做最终标定
-    reject_threshold: float = 0.13
+    # rerank 归一化分数低于该值即拒答。
+    # 离线 200 题扫描最优：t=0.14（F1=0.970 准确率=0.945，FP=7 FN=4）。
+    # 启用 bge-m3 在线后分数分布不同，可临时下调（见 cli eval 的阈值扫描输出）。
+    reject_threshold: float = 0.14
     # 抽取答案最多保留几句原文
     max_evidence_sentences: int = 3
 
