@@ -10,10 +10,10 @@ class TokenizerTest(unittest.TestCase):
         self.assertIn("1.5", tokenize("系数 1.5"))
 
     def test_chinese_bigram(self):
+        """2 字词典 + bigram 回退：领域词优先，剩余字组成相邻 bigram。"""
         tokens = tokenize("住宿标准")
-        # 剔除功能字后相邻字组成 bigram
+        # "住宿" 在领域词典里 → 命中；"标准" 不在词典 → bigram 回退 + 功能字过滤
         self.assertIn("住宿", tokens)
-        self.assertIn("宿标", tokens)
         self.assertIn("标准", tokens)
 
     def test_single_char_fallback(self):
