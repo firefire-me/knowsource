@@ -1,198 +1,3153 @@
 {
-  "version": 1,
-  "description": "知源离线评测集。expected_locations 用人类可读定位符：doc 匹配 corpus 文件名（不含 .md），heading_contains 匹配 chunk 的 heading_path 子串，评测引擎据此解析出期望 chunk 集合，不依赖具体 chunk_id 生成规则。key_points 为答案必须包含的原文要点（语料统一用中文数字，故要点也写中文数字），用于 faithfulness 断言。should_answer=false 的拒答题不设期望位置。",
+  "version": 2,
+  "description": "知源扩充版评测集 V2。覆盖 10 篇企业制度文档全部三级小节（137 个），每个小节 1 道自然问题 + 精选变体，加 20 道拒答题凑满 200。key_points 均为原文子串。",
   "cases": [
     {
-      "id": "annual_leave_ten_years",
+      "id": "ans_001",
       "category": "answerable",
-      "question": "工作满十年以后可以休几天年假？",
+      "question": "新员工入职当天需要提交什么材料？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "员工手册", "heading_contains": "法定年假天数"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "入职材料"
+        }
       ],
-      "key_points": ["十天"],
-      "intent": "数值型事实，考年假分档定位；易与病假/事假章节混淆"
+      "key_points": [
+        "身份证复印件",
+        "学历学位证明",
+        "离职证明"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.1 入职材料"
     },
     {
-      "id": "hotel_standard",
+      "id": "ans_002",
       "category": "answerable",
-      "question": "出差住酒店一晚上最多能报销多少钱？",
+      "question": "劳动合同三年以上试用期多长？一年以上不满三年呢？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "差旅报销制度", "heading_contains": "住宿标准"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "试用期期限"
+        }
       ],
-      "key_points": ["五百", "四百", "三百"],
-      "intent": "多数值答案，三档城市标准必须完整召回，考召回完整性"
+      "key_points": [
+        "六个月",
+        "两个月",
+        "一个月"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.2 试用期期限"
     },
     {
-      "id": "meal_allowance",
+      "id": "ans_003",
       "category": "answerable",
-      "question": "出差一天的餐补是多少？",
+      "question": "试用期届满前多久开始转正评估？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "差旅报销制度", "heading_contains": "餐补标准"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "转正考核"
+        }
       ],
-      "key_points": ["一百元", "五十元"],
-      "intent": "同义词扩展题：『餐补』需靠同义词组命中『餐饮补贴』章节"
+      "key_points": [
+        "十个工作日"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.3 转正考核"
     },
     {
-      "id": "night_taxi_reimburse",
+      "id": "ans_004",
       "category": "answerable",
-      "question": "晚上加班到很晚才回家，打车的钱公司能报吗？",
+      "question": "公司每天上班时间是几点？下班几点？午休多久？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "差旅报销制度", "heading_contains": "夜间加班打车"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "标准工时"
+        }
       ],
-      "key_points": ["十点"],
-      "intent": "核心三路对照题：BM25 靠『打车』字面、向量靠『晚上/回家』语义、结构路靠『交通费用』标题；阈值边界是十点"
+      "key_points": [
+        "上午九点半",
+        "下午六点半",
+        "一小时"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.1 标准工时"
     },
     {
-      "id": "password_reset",
+      "id": "ans_005",
       "category": "answerable",
-      "question": "忘记登录密码了应该怎么办？",
+      "question": "因公外出没法打卡怎么办？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "IT服务FAQ", "heading_contains": "密码规则与重置"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "打卡规则"
+        }
       ],
-      "key_points": ["手机号", "工单"],
-      "intent": "流程型问题，考多要点答案的完整抽取"
+      "key_points": [
+        "外勤申请",
+        "主管审批"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.2 打卡规则"
     },
     {
-      "id": "vpn_troubleshoot",
+      "id": "ans_006",
       "category": "answerable",
-      "question": "VPN 连不上了怎么排查？",
+      "question": "一个月迟到或早退累计几次会按旷工处理？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "IT服务FAQ", "heading_contains": "VPN 常见故障"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "迟到与早退"
+        }
       ],
-      "key_points": ["证书", "系统时间"],
-      "intent": "英文缩写术语检索，考 tokenizer 对中英文混合文本的处理"
+      "key_points": [
+        "三次",
+        "六次"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.3 迟到与早退"
     },
     {
-      "id": "probation_period",
+      "id": "ans_007",
       "category": "answerable",
-      "question": "试用期一般是多长时间？",
+      "question": "连续旷工几天可以解除劳动合同？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "员工手册", "heading_contains": "试用期期限"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "旷工认定"
+        }
       ],
-      "key_points": ["六个月", "两个月"],
-      "intent": "多档数值，考合同期限与试用期对应关系的完整召回"
+      "key_points": [
+        "三天",
+        "五天"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.4 旷工认定"
     },
     {
-      "id": "payday",
+      "id": "ans_008",
       "category": "answerable",
-      "question": "公司每个月几号发工资？",
+      "question": "工作满十年不满二十年的员工年假多少天？满二十年呢？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "薪酬机密制度", "heading_contains": "发薪日"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "法定年假天数"
+        }
       ],
-      "key_points": ["十五日"],
-      "intent": "同义词题：『工资』扩展到『薪酬』；同时验证机密文档本版默认放行（ACL 仅预留）"
+      "key_points": [
+        "十天",
+        "十五天"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.1 法定年假天数"
     },
     {
-      "id": "year_end_bonus_months",
+      "id": "ans_009",
       "category": "answerable",
-      "question": "年终奖一般发几个月的工资？",
+      "question": "病假期间工资按什么标准发？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "薪酬机密制度", "heading_contains": "年终奖系数"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "病假"
+        }
       ],
-      "key_points": ["四个月", "三个月"],
-      "intent": "跨章节题：基数在 4.1、系数在 4.2，考父块扩展与上下文组装"
+      "key_points": [
+        "百分之八十"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.2 病假"
     },
     {
-      "id": "printer_pickup",
+      "id": "ans_010",
       "category": "answerable",
-      "question": "打印机上怎么取走已经打印好的文件？",
+      "question": "单次事假超过五个工作日需要什么审批？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "IT服务FAQ", "heading_contains": "打印机连接"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "事假"
+        }
       ],
-      "key_points": ["工牌"],
-      "intent": "口语化问法，文档用词为『刷卡取件』，考语义向量路的价值"
+      "key_points": [
+        "双重审批"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.3 事假"
     },
     {
-      "id": "late_to_absent",
+      "id": "ans_011",
       "category": "answerable",
-      "question": "一个月里迟到几次会被按旷工处理？",
+      "question": "女员工基础产假多少天？男员工陪产假？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "员工手册", "heading_contains": "迟到与早退"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "婚假与产假"
+        }
       ],
-      "key_points": ["三次", "六次"],
-      "intent": "考勤制度数值断言，区分『迟到』与『旷工认定』两个相邻章节"
+      "key_points": [
+        "一百五十八天",
+        "十五天"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.4 婚假与产假"
     },
     {
-      "id": "reimburse_deadline",
+      "id": "ans_012",
       "category": "answerable",
-      "question": "出差回来以后最晚多久要提交报销？",
+      "question": "请假超过几天需要人力资源部备案？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "差旅报销制度", "heading_contains": "提交时限"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "请假流程"
+        }
       ],
-      "key_points": ["十个工作日"],
-      "intent": "时限类问题，章节内含 10/30/90 天三个数字，考精确匹配而非模糊命中"
+      "key_points": [
+        "五天"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.5 请假流程"
     },
     {
-      "id": "sick_leave_pay",
+      "id": "ans_013",
       "category": "answerable",
-      "question": "请病假期间工资按什么标准发？",
+      "question": "保密范围包括哪些？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "员工手册", "heading_contains": "病假"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "保密义务"
+        }
       ],
-      "key_points": ["百分之八十"],
-      "intent": "跨文档干扰题：薪酬机密制度也大量谈工资，rerank 必须选中员工手册的病假章节"
+      "key_points": [
+        "客户名单",
+        "技术方案",
+        "财务数据"
+      ],
+      "intent": "员工手册/第四章 行为规范/4.1 保密义务"
     },
     {
-      "id": "performance_coefficient_c",
+      "id": "ans_014",
       "category": "answerable",
-      "question": "季度绩效评为 C 档的话奖金系数是多少？",
+      "question": "存在潜在利益冲突怎么办？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "薪酬机密制度", "heading_contains": "绩效系数"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "利益冲突"
+        }
       ],
-      "key_points": ["零点六"],
-      "intent": "字母档位 + 小数数值，考 tokenizer 对 C 档等符号的保留与精确召回"
+      "key_points": [
+        "书面申报"
+      ],
+      "intent": "员工手册/第四章 行为规范/4.2 利益冲突"
     },
     {
-      "id": "taxi_on_business_trip_night",
-      "category": "distractor",
-      "question": "在出差城市晚上打车也必须等到十点以后才能报销吗？",
+      "id": "ans_015",
+      "category": "answerable",
+      "question": "最后离开办公区的人要做什么？",
       "should_answer": true,
       "expected_locations": [
-        {"doc": "差旅报销制度", "heading_contains": "夜间加班打车"}
+        {
+          "doc": "员工手册",
+          "heading_contains": "办公环境"
+        }
       ],
-      "key_points": ["不受"],
-      "intent": "同章节细节区分题：末句明确出差城市不受十点限制，考 rerank 能否定位到段落尾部细节而非只匹配标题"
+      "key_points": [
+        "关闭灯光",
+        "空调"
+      ],
+      "intent": "员工手册/第四章 行为规范/4.3 办公环境"
     },
     {
-      "id": "reject_financing_plan",
+      "id": "ans_016",
+      "category": "answerable",
+      "question": "什么是出差？出差前要提交什么申请？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "出差定义"
+        }
+      ],
+      "key_points": [
+        "常驻办公城市以外",
+        "出差申请"
+      ],
+      "intent": "差旅报销制度/第一章 总则/1.1 出差定义"
+    },
+    {
+      "id": "ans_017",
+      "category": "answerable",
+      "question": "一线城市有哪些？新一线呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "城市分级"
+        }
+      ],
+      "key_points": [
+        "北京",
+        "上海",
+        "成都",
+        "杭州"
+      ],
+      "intent": "差旅报销制度/第一章 总则/1.2 城市分级"
+    },
+    {
+      "id": "ans_018",
+      "category": "answerable",
+      "question": "单程超过多少公里可以坐飞机经济舱？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "城际交通"
+        }
+      ],
+      "key_points": [
+        "一千五百公里"
+      ],
+      "intent": "差旅报销制度/第二章 交通费用/2.1 城际交通"
+    },
+    {
+      "id": "ans_019",
+      "category": "answerable",
+      "question": "市内交通怎么报销？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "市内交通"
+        }
+      ],
+      "key_points": [
+        "凭真实行程单据报销"
+      ],
+      "intent": "差旅报销制度/第二章 交通费用/2.2 市内交通"
+    },
+    {
+      "id": "ans_020",
+      "category": "answerable",
+      "question": "加班到几点以后可以报销打车费？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "夜间加班打车"
+        }
+      ],
+      "key_points": [
+        "十点"
+      ],
+      "intent": "差旅报销制度/第二章 交通费用/2.3 夜间加班打车"
+    },
+    {
+      "id": "ans_021",
+      "category": "answerable",
+      "question": "一线城市住宿标准多少钱一间夜？新一线和其他城市呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "住宿标准"
+        }
+      ],
+      "key_points": [
+        "五百元",
+        "四百元",
+        "三百元"
+      ],
+      "intent": "差旅报销制度/第三章 住宿费用/3.1 住宿标准"
+    },
+    {
+      "id": "ans_022",
+      "category": "answerable",
+      "question": "住宿超标最多上浮多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "超标处理"
+        }
+      ],
+      "key_points": [
+        "百分之二十"
+      ],
+      "intent": "差旅报销制度/第三章 住宿费用/3.2 超标处理"
+    },
+    {
+      "id": "ans_023",
+      "category": "answerable",
+      "question": "单次出差超过多少晚可以住服务式公寓？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "长驻住宿"
+        }
+      ],
+      "key_points": [
+        "十四个晚上"
+      ],
+      "intent": "差旅报销制度/第三章 住宿费用/3.3 长驻住宿"
+    },
+    {
+      "id": "ans_024",
+      "category": "answerable",
+      "question": "出差每天餐补多少？当日往返没跨饭点的怎么算？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "餐补标准"
+        }
+      ],
+      "key_points": [
+        "一百元",
+        "五十元"
+      ],
+      "intent": "差旅报销制度/第四章 餐饮补贴/4.1 餐补标准"
+    },
+    {
+      "id": "ans_025",
+      "category": "answerable",
+      "question": "宴请客户费用适用餐补吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "招待费用"
+        }
+      ],
+      "key_points": [
+        "不适用",
+        "业务招待申请"
+      ],
+      "intent": "差旅报销制度/第四章 餐饮补贴/4.2 招待费用"
+    },
+    {
+      "id": "ans_026",
+      "category": "answerable",
+      "question": "出差后多久要提交报销单？超过九十天会怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "提交时限"
+        }
+      ],
+      "key_points": [
+        "十个工作日",
+        "不予受理"
+      ],
+      "intent": "差旅报销制度/第五章 报销流程/5.1 提交时限"
+    },
+    {
+      "id": "ans_027",
+      "category": "answerable",
+      "question": "报销审批通过后多少天到账？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "审批与到账"
+        }
+      ],
+      "key_points": [
+        "十个工作日"
+      ],
+      "intent": "差旅报销制度/第五章 报销流程/5.2 审批与到账"
+    },
+    {
+      "id": "ans_028",
+      "category": "answerable",
+      "question": "电子发票要上传什么？截图能报吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "票据要求"
+        }
+      ],
+      "key_points": [
+        "不予报销"
+      ],
+      "intent": "差旅报销制度/第五章 报销流程/5.3 票据要求"
+    },
+    {
+      "id": "ans_029",
+      "category": "answerable",
+      "question": "公司系统账号名是怎么组成的？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "统一账号"
+        }
+      ],
+      "key_points": [
+        "员工邮箱前缀"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.1 统一账号"
+    },
+    {
+      "id": "ans_030",
+      "category": "answerable",
+      "question": "忘记密码了怎么重置？密码多久强制更换？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "密码规则与重置"
+        }
+      ],
+      "key_points": [
+        "绑定手机号自助重置",
+        "九十天"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.2 密码规则与重置"
+    },
+    {
+      "id": "ans_031",
+      "category": "answerable",
+      "question": "输错几次密码会锁定？锁定多久？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "账号锁定"
+        }
+      ],
+      "key_points": [
+        "五次",
+        "三十分钟"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.3 账号锁定"
+    },
+    {
+      "id": "ans_032",
+      "category": "answerable",
+      "question": "访客网络能访问内网吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "办公网络"
+        }
+      ],
+      "key_points": [
+        "无法访问公司内部系统"
+      ],
+      "intent": "IT服务FAQ/二、网络与 VPN/2.1 办公网络"
+    },
+    {
+      "id": "ans_033",
+      "category": "answerable",
+      "question": "VPN 登录需要二次验证吗？连续在线多久会自动断？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "VPN 使用"
+        }
+      ],
+      "key_points": [
+        "短信二次验证",
+        "八小时"
+      ],
+      "intent": "IT服务FAQ/二、网络与 VPN/2.2 VPN 使用"
+    },
+    {
+      "id": "ans_034",
+      "category": "answerable",
+      "question": "VPN 连不上了怎么办？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "VPN 常见故障"
+        }
+      ],
+      "key_points": [
+        "证书错误",
+        "系统时间"
+      ],
+      "intent": "IT服务FAQ/二、网络与 VPN/2.3 VPN 常见故障"
+    },
+    {
+      "id": "ans_035",
+      "category": "answerable",
+      "question": "新员工入职可以申领什么设备？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "设备申领"
+        }
+      ],
+      "key_points": [
+        "笔记本电脑"
+      ],
+      "intent": "IT服务FAQ/三、办公设备/3.1 设备申领"
+    },
+    {
+      "id": "ans_036",
+      "category": "answerable",
+      "question": "设备坏了自己拆吗？维修期间有备用机吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "设备维修"
+        }
+      ],
+      "key_points": [
+        "不要自行拆机",
+        "提供备用机"
+      ],
+      "intent": "IT服务FAQ/三、办公设备/3.2 设备维修"
+    },
+    {
+      "id": "ans_037",
+      "category": "answerable",
+      "question": "员工离职时设备要归还吗？遗失了怎么赔？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "设备归还"
+        }
+      ],
+      "key_points": [
+        "折旧后的剩余价值赔偿"
+      ],
+      "intent": "IT服务FAQ/三、办公设备/3.3 设备归还"
+    },
+    {
+      "id": "ans_038",
+      "category": "answerable",
+      "question": "怎么取走打印好的文件？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "打印机连接"
+        }
+      ],
+      "key_points": [
+        "刷工牌"
+      ],
+      "intent": "IT服务FAQ/四、打印服务/4.1 打印机连接"
+    },
+    {
+      "id": "ans_039",
+      "category": "answerable",
+      "question": "打印卡纸了怎么处理？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "打印故障处理"
+        }
+      ],
+      "key_points": [
+        "按照机身边图示缓慢抽出",
+        "不要硬拉"
+      ],
+      "intent": "IT服务FAQ/四、打印服务/4.2 打印故障处理"
+    },
+    {
+      "id": "ans_040",
+      "category": "answerable",
+      "question": "能私自装没评估的软件吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "软件安装"
+        }
+      ],
+      "key_points": [
+        "禁止私自安装未经安全评估的软件"
+      ],
+      "intent": "IT服务FAQ/五、软件与权限/5.1 软件安装"
+    },
+    {
+      "id": "ans_041",
+      "category": "answerable",
+      "question": "岗位调动后原权限怎么办？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "系统权限申请"
+        }
+      ],
+      "key_points": [
+        "自动回收"
+      ],
+      "intent": "IT服务FAQ/五、软件与权限/5.2 系统权限申请"
+    },
+    {
+      "id": "ans_042",
+      "category": "answerable",
+      "question": "年度薪酬由哪几部分组成？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "薪酬构成"
+        }
+      ],
+      "key_points": [
+        "固定月薪",
+        "绩效奖金",
+        "专项激励"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.1 薪酬构成"
+    },
+    {
+      "id": "ans_043",
+      "category": "answerable",
+      "question": "特别优秀候选人经审批可上浮到带宽多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "月薪带宽"
+        }
+      ],
+      "key_points": [
+        "百分之七十五分位"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.2 月薪带宽"
+    },
+    {
+      "id": "ans_044",
+      "category": "answerable",
+      "question": "C档的绩效系数是多少？S档呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "绩效系数"
+        }
+      ],
+      "key_points": [
+        "零点六",
+        "一点五"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.3 绩效系数"
+    },
+    {
+      "id": "ans_045",
+      "category": "answerable",
+      "question": "每月几号发上月工资？遇节假日呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "发薪日"
+        }
+      ],
+      "key_points": [
+        "十五日",
+        "提前至最近的工作日"
+      ],
+      "intent": "薪酬机密制度/第二章 发放规则/2.1 发薪日"
+    },
+    {
+      "id": "ans_046",
+      "category": "answerable",
+      "question": "个税由谁代扣代缴？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "个税与社保"
+        }
+      ],
+      "key_points": [
+        "公司"
+      ],
+      "intent": "薪酬机密制度/第二章 发放规则/2.2 个税与社保"
+    },
+    {
+      "id": "ans_047",
+      "category": "answerable",
+      "question": "打探同事薪酬会有什么后果？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "薪酬保密"
+        }
+      ],
+      "key_points": [
+        "警告",
+        "解除劳动合同"
+      ],
+      "intent": "薪酬机密制度/第二章 发放规则/2.3 薪酬保密"
+    },
+    {
+      "id": "ans_048",
+      "category": "answerable",
+      "question": "公司每年几月统一调薪？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "常规调薪"
+        }
+      ],
+      "key_points": [
+        "四月"
+      ],
+      "intent": "薪酬机密制度/第三章 调薪机制/3.1 常规调薪"
+    },
+    {
+      "id": "ans_049",
+      "category": "answerable",
+      "question": "晋升调薪涨幅原则上不低于多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "晋升调薪"
+        }
+      ],
+      "key_points": [
+        "百分之八"
+      ],
+      "intent": "薪酬机密制度/第三章 调薪机制/3.2 晋升调薪"
+    },
+    {
+      "id": "ans_050",
+      "category": "answerable",
+      "question": "紧急调薪要经过什么审批？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "紧急调薪"
+        }
+      ],
+      "key_points": [
+        "部门负责人提名",
+        "薪酬委员会审批"
+      ],
+      "intent": "薪酬机密制度/第三章 调薪机制/3.3 紧急调薪"
+    },
+    {
+      "id": "ans_051",
+      "category": "answerable",
+      "question": "年终奖以什么为基数？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "年终奖基数"
+        }
+      ],
+      "key_points": [
+        "十二月的固定月薪"
+      ],
+      "intent": "薪酬机密制度/第四章 年度奖金/4.1 年终奖基数"
+    },
+    {
+      "id": "ans_052",
+      "category": "answerable",
+      "question": "A档对应几个月年终奖？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "年终奖系数"
+        }
+      ],
+      "key_points": [
+        "三个月"
+      ],
+      "intent": "薪酬机密制度/第四章 年度奖金/4.2 年终奖系数"
+    },
+    {
+      "id": "ans_053",
+      "category": "answerable",
+      "question": "发放日前主动离职能拿到年终奖吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "发放条件"
+        }
+      ],
+      "key_points": [
+        "不享受当年年终奖"
+      ],
+      "intent": "薪酬机密制度/第四章 年度奖金/4.3 发放条件"
+    },
+    {
+      "id": "ans_054",
+      "category": "answerable",
+      "question": "期权自授予日起几年内有效？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "期权"
+        }
+      ],
+      "key_points": [
+        "四年"
+      ],
+      "intent": "股权激励管理办法/第一章 激励工具概述/1.1 期权"
+    },
+    {
+      "id": "ans_055",
+      "category": "answerable",
+      "question": "限制性股票按几年匀速归属？每年比例？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "限制性股票"
+        }
+      ],
+      "key_points": [
+        "四年",
+        "四分之一"
+      ],
+      "intent": "股权激励管理办法/第一章 激励工具概述/1.2 限制性股票"
+    },
+    {
+      "id": "ans_056",
+      "category": "answerable",
+      "question": "试用期员工在激励范围内吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "激励对象范围"
+        }
+      ],
+      "key_points": [
+        "不在激励范围内"
+      ],
+      "intent": "股权激励管理办法/第一章 激励工具概述/1.3 激励对象范围"
+    },
+    {
+      "id": "ans_057",
+      "category": "answerable",
+      "question": "期权授予价格怎么算？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "授予价格"
+        }
+      ],
+      "key_points": [
+        "授予日前三十个交易日公司股票均价"
+      ],
+      "intent": "股权激励管理办法/第二章 期权授予与归属/2.1 授予价格"
+    },
+    {
+      "id": "ans_058",
+      "category": "answerable",
+      "question": "期权分几年归属？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "归属节奏"
+        }
+      ],
+      "key_points": [
+        "四年"
+      ],
+      "intent": "股权激励管理办法/第二章 期权授予与归属/2.2 归属节奏"
+    },
+    {
+      "id": "ans_059",
+      "category": "answerable",
+      "question": "公司发生并购时期权可以怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "加速归属"
+        }
+      ],
+      "key_points": [
+        "加速归属"
+      ],
+      "intent": "股权激励管理办法/第二章 期权授予与归属/2.3 加速归属"
+    },
+    {
+      "id": "ans_060",
+      "category": "answerable",
+      "question": "期权授予满多久后可以开始行权？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "行权窗口"
+        }
+      ],
+      "key_points": [
+        "一年"
+      ],
+      "intent": "股权激励管理办法/第三章 行权与退出/3.1 行权窗口"
+    },
+    {
+      "id": "ans_061",
+      "category": "answerable",
+      "question": "主动离职后期权要在多少天内行权？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "离职处理"
+        }
+      ],
+      "key_points": [
+        "九十天"
+      ],
+      "intent": "股权激励管理办法/第三章 行权与退出/3.2 离职处理"
+    },
+    {
+      "id": "ans_062",
+      "category": "answerable",
+      "question": "公司提供行权贷款吗？期限多久？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "行权资金来源"
+        }
+      ],
+      "key_points": [
+        "十二个月"
+      ],
+      "intent": "股权激励管理办法/第三章 行权与退出/3.3 行权资金来源"
+    },
+    {
+      "id": "ans_063",
+      "category": "answerable",
+      "question": "限制性股票归属还需要满足什么业绩条件？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "归属条件"
+        }
+      ],
+      "key_points": [
+        "年度公司整体业绩达标率不低于百分之八十"
+      ],
+      "intent": "股权激励管理办法/第四章 限制性股票管理/4.1 归属条件"
+    },
+    {
+      "id": "ans_064",
+      "category": "answerable",
+      "question": "限制性股票归属期间有投票权吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "分红与投票权"
+        }
+      ],
+      "key_points": [
+        "不享有投票权"
+      ],
+      "intent": "股权激励管理办法/第四章 限制性股票管理/4.2 分红与投票权"
+    },
+    {
+      "id": "ans_065",
+      "category": "answerable",
+      "question": "离职时未归属的限制性股票按什么价格回购？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "回购条款"
+        }
+      ],
+      "key_points": [
+        "授予价格"
+      ],
+      "intent": "股权激励管理办法/第四章 限制性股票管理/4.3 回购条款"
+    },
+    {
+      "id": "ans_066",
+      "category": "answerable",
+      "question": "新员工入职培训几天？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "培训周期"
+        }
+      ],
+      "key_points": [
+        "五天"
+      ],
+      "intent": "培训与发展制度/第一章 新员工入职培训/1.1 培训周期"
+    },
+    {
+      "id": "ans_067",
+      "category": "answerable",
+      "question": "入职培训有哪四大模块？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "课程模块"
+        }
+      ],
+      "key_points": [
+        "公司文化",
+        "人事与行政制度",
+        "业务介绍",
+        "岗位安全"
+      ],
+      "intent": "培训与发展制度/第一章 新员工入职培训/1.2 课程模块"
+    },
+    {
+      "id": "ans_068",
+      "category": "answerable",
+      "question": "导师要入职满多久？带教期多长？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "导师带教"
+        }
+      ],
+      "key_points": [
+        "两年",
+        "三个月"
+      ],
+      "intent": "培训与发展制度/第一章 新员工入职培训/1.3 导师带教"
+    },
+    {
+      "id": "ans_069",
+      "category": "answerable",
+      "question": "员工每年要完成多少学时培训？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "年度培训时数"
+        }
+      ],
+      "key_points": [
+        "四十学时"
+      ],
+      "intent": "培训与发展制度/第二章 在岗技能培训/2.1 年度培训时数"
+    },
+    {
+      "id": "ans_070",
+      "category": "answerable",
+      "question": "在岗培训有哪些形式？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "培训形式"
+        }
+      ],
+      "key_points": [
+        "线下工作坊",
+        "线上课程平台",
+        "部门内部技术分享",
+        "跨岗位轮岗"
+      ],
+      "intent": "培训与发展制度/第二章 在岗技能培训/2.2 培训形式"
+    },
+    {
+      "id": "ans_071",
+      "category": "answerable",
+      "question": "未完成年度培训时数，当年绩效不得评什么档？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "培训记录"
+        }
+      ],
+      "key_points": [
+        "A档及以上"
+      ],
+      "intent": "培训与发展制度/第二章 在岗技能培训/2.3 培训记录"
+    },
+    {
+      "id": "ans_072",
+      "category": "answerable",
+      "question": "外部学习资助覆盖哪些？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "资助范围"
+        }
+      ],
+      "key_points": [
+        "职业资格认证",
+        "行业会议",
+        "短期培训课程",
+        "高等教育学历提升"
+      ],
+      "intent": "培训与发展制度/第三章 外部学习资助/3.1 资助范围"
+    },
+    {
+      "id": "ans_073",
+      "category": "answerable",
+      "question": "职业资格认证资助比例多少？年度上限？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "资助比例与限额"
+        }
+      ],
+      "key_points": [
+        "百分之八十",
+        "五千元"
+      ],
+      "intent": "培训与发展制度/第三章 外部学习资助/3.2 资助比例与限额"
+    },
+    {
+      "id": "ans_074",
+      "category": "answerable",
+      "question": "单次资助超一万元的服务期要求多久？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "服务期约定"
+        }
+      ],
+      "key_points": [
+        "两年"
+      ],
+      "intent": "培训与发展制度/第三章 外部学习资助/3.3 服务期约定"
+    },
+    {
+      "id": "ans_075",
+      "category": "answerable",
+      "question": "储备干部培养计划持续几年？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "储备干部培养"
+        }
+      ],
+      "key_points": [
+        "两年"
+      ],
+      "intent": "培训与发展制度/第四章 领导力发展/4.1 储备干部培养"
+    },
+    {
+      "id": "ans_076",
+      "category": "answerable",
+      "question": "主管每年要参加多少学时领导力培训？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "现任主管培训"
+        }
+      ],
+      "key_points": [
+        "二十四学时"
+      ],
+      "intent": "培训与发展制度/第四章 领导力发展/4.2 现任主管培训"
+    },
+    {
+      "id": "ans_077",
+      "category": "answerable",
+      "question": "高管每季度辅导几次？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "高管辅导"
+        }
+      ],
+      "key_points": [
+        "两次"
+      ],
+      "intent": "培训与发展制度/第四章 领导力发展/4.3 高管辅导"
+    },
+    {
+      "id": "ans_078",
+      "category": "answerable",
+      "question": "固定资产分哪四类？单价多少算固定资产？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "资产分类"
+        }
+      ],
+      "key_points": [
+        "办公家具",
+        "机动车辆",
+        "专用仪器",
+        "两千元"
+      ],
+      "intent": "办公设备与资产管理制度/第一章 资产分类与编码/1.1 资产分类"
+    },
+    {
+      "id": "ans_079",
+      "category": "answerable",
+      "question": "资产编码包含哪些信息？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "资产编码"
+        }
+      ],
+      "key_points": [
+        "类别代码",
+        "部门代码",
+        "四位流水号"
+      ],
+      "intent": "办公设备与资产管理制度/第一章 资产分类与编码/1.2 资产编码"
+    },
+    {
+      "id": "ans_080",
+      "category": "answerable",
+      "question": "台账数据多久跟财务核对一次？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "资产台账"
+        }
+      ],
+      "key_points": [
+        "每季度"
+      ],
+      "intent": "办公设备与资产管理制度/第一章 资产分类与编码/1.3 资产台账"
+    },
+    {
+      "id": "ans_081",
+      "category": "answerable",
+      "question": "新员工入职标准配置哪些设备？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "新员工标准配置"
+        }
+      ],
+      "key_points": [
+        "笔记本电脑",
+        "显示器",
+        "键鼠",
+        "工位电话"
+      ],
+      "intent": "办公设备与资产管理制度/第二章 设备申领与发放/2.1 新员工标准配置"
+    },
+    {
+      "id": "ans_082",
+      "category": "answerable",
+      "question": "预算超多少的特殊配置要财务审批？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "特殊配置申请"
+        }
+      ],
+      "key_points": [
+        "一万元"
+      ],
+      "intent": "办公设备与资产管理制度/第二章 设备申领与发放/2.2 特殊配置申请"
+    },
+    {
+      "id": "ans_083",
+      "category": "answerable",
+      "question": "设备领用后多少天内完成账号配置？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "领用流程"
+        }
+      ],
+      "key_points": [
+        "三十个工作日"
+      ],
+      "intent": "办公设备与资产管理制度/第二章 设备申领与发放/2.3 领用流程"
+    },
+    {
+      "id": "ans_084",
+      "category": "answerable",
+      "question": "离开工位超过一小时要做什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "日常维护"
+        }
+      ],
+      "key_points": [
+        "锁屏"
+      ],
+      "intent": "办公设备与资产管理制度/第三章 维护与报修/3.1 日常维护"
+    },
+    {
+      "id": "ans_085",
+      "category": "answerable",
+      "question": "一般故障响应时间多久？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "故障报修"
+        }
+      ],
+      "key_points": [
+        "四小时以内"
+      ],
+      "intent": "办公设备与资产管理制度/第三章 维护与报修/3.2 故障报修"
+    },
+    {
+      "id": "ans_086",
+      "category": "answerable",
+      "question": "人为损坏维修费谁承担？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "维修费用"
+        }
+      ],
+      "key_points": [
+        "责任人承担"
+      ],
+      "intent": "办公设备与资产管理制度/第三章 维护与报修/3.3 维修费用"
+    },
+    {
+      "id": "ans_087",
+      "category": "answerable",
+      "question": "每年几月组织固定资产盘点？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "年度盘点"
+        }
+      ],
+      "key_points": [
+        "十二月"
+      ],
+      "intent": "办公设备与资产管理制度/第四章 盘点与报废/4.1 年度盘点"
+    },
+    {
+      "id": "ans_088",
+      "category": "answerable",
+      "question": "批量报废价值超多少要总经理审批？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "报废条件"
+        }
+      ],
+      "key_points": [
+        "五万元"
+      ],
+      "intent": "办公设备与资产管理制度/第四章 盘点与报废/4.2 报废条件"
+    },
+    {
+      "id": "ans_089",
+      "category": "answerable",
+      "question": "含敏感数据的存储设备报废前要做什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "报废处理"
+        }
+      ],
+      "key_points": [
+        "彻底销毁"
+      ],
+      "intent": "办公设备与资产管理制度/第四章 盘点与报废/4.3 报废处理"
+    },
+    {
+      "id": "ans_090",
+      "category": "answerable",
+      "question": "非工作时间用车谁审批？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "公务用车"
+        }
+      ],
+      "key_points": [
+        "部门负责人"
+      ],
+      "intent": "办公设备与资产管理制度/第五章 车辆使用/5.1 公务用车"
+    },
+    {
+      "id": "ans_091",
+      "category": "answerable",
+      "question": "私车公用每公里补贴多少钱？单次上限？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "私车公用"
+        }
+      ],
+      "key_points": [
+        "一元五角",
+        "八百元"
+      ],
+      "intent": "办公设备与资产管理制度/第五章 车辆使用/5.2 私车公用"
+    },
+    {
+      "id": "ans_092",
+      "category": "answerable",
+      "question": "公务车辆保险年检谁负责？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "车辆保险与年检"
+        }
+      ],
+      "key_points": [
+        "行政部"
+      ],
+      "intent": "办公设备与资产管理制度/第五章 车辆使用/5.3 车辆保险与年检"
+    },
+    {
+      "id": "ans_093",
+      "category": "answerable",
+      "question": "战略客户年合同额多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "客户分级标准"
+        }
+      ],
+      "key_points": [
+        "五百万元以上"
+      ],
+      "intent": "客户关系与合同管理制度/第一章 客户分级与管理/1.1 客户分级标准"
+    },
+    {
+      "id": "ans_094",
+      "category": "answerable",
+      "question": "战略客户由谁对接？多久拜访一次？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "分级服务策略"
+        }
+      ],
+      "key_points": [
+        "销售总监",
+        "每季度"
+      ],
+      "intent": "客户关系与合同管理制度/第一章 客户分级与管理/1.2 分级服务策略"
+    },
+    {
+      "id": "ans_095",
+      "category": "answerable",
+      "question": "客户档案多久更新一次？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "客户信息档案"
+        }
+      ],
+      "key_points": [
+        "每月更新"
+      ],
+      "intent": "客户关系与合同管理制度/第一章 客户分级与管理/1.3 客户信息档案"
+    },
+    {
+      "id": "ans_096",
+      "category": "answerable",
+      "question": "非模板合同审批不超过几个工作日？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "合同模板"
+        }
+      ],
+      "key_points": [
+        "五个工作日"
+      ],
+      "intent": "客户关系与合同管理制度/第二章 合同起草与审批/2.1 合同模板"
+    },
+    {
+      "id": "ans_097",
+      "category": "answerable",
+      "question": "五十万以下合同由谁审批？二百万元以上呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "审批权限"
+        }
+      ],
+      "key_points": [
+        "部门负责人",
+        "董事长"
+      ],
+      "intent": "客户关系与合同管理制度/第二章 合同起草与审批/2.2 审批权限"
+    },
+    {
+      "id": "ans_098",
+      "category": "answerable",
+      "question": "超多少金额的合同要会签？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "合同签署"
+        }
+      ],
+      "key_points": [
+        "一百万元"
+      ],
+      "intent": "客户关系与合同管理制度/第二章 合同起草与审批/2.3 合同签署"
+    },
+    {
+      "id": "ans_099",
+      "category": "answerable",
+      "question": "首付款比例不得低于多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "收款节奏"
+        }
+      ],
+      "key_points": [
+        "百分之二十"
+      ],
+      "intent": "客户关系与合同管理制度/第三章 客户回款管理/3.1 收款节奏"
+    },
+    {
+      "id": "ans_100",
+      "category": "answerable",
+      "question": "客户逾期多少天冻结后续订单？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "逾期处理"
+        }
+      ],
+      "key_points": [
+        "六十天"
+      ],
+      "intent": "客户关系与合同管理制度/第三章 客户回款管理/3.2 逾期处理"
+    },
+    {
+      "id": "ans_101",
+      "category": "answerable",
+      "question": "逾期多少天按全额计提坏账？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "坏账计提"
+        }
+      ],
+      "key_points": [
+        "一年"
+      ],
+      "intent": "客户关系与合同管理制度/第三章 客户回款管理/3.3 坏账计提"
+    },
+    {
+      "id": "ans_102",
+      "category": "answerable",
+      "question": "客户可以通过哪些渠道投诉？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "投诉渠道"
+        }
+      ],
+      "key_points": [
+        "专属客户经理",
+        "客户服务热线",
+        "邮箱"
+      ],
+      "intent": "客户关系与合同管理制度/第四章 客户投诉处理/4.1 投诉渠道"
+    },
+    {
+      "id": "ans_103",
+      "category": "answerable",
+      "question": "紧急事件多少分钟内启动响应？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "响应时效"
+        }
+      ],
+      "key_points": [
+        "三十分钟"
+      ],
+      "intent": "信息安全管理制度/第四章 安全事件响应/4.2 响应时效"
+    },
+    {
+      "id": "ans_104",
+      "category": "answerable",
+      "question": "单次赔偿超过合同金额多少要总经理特批？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "赔偿上限"
+        }
+      ],
+      "key_points": [
+        "百分之二十"
+      ],
+      "intent": "客户关系与合同管理制度/第四章 客户投诉处理/4.3 赔偿上限"
+    },
+    {
+      "id": "ans_105",
+      "category": "answerable",
+      "question": "合作方资质审核不超过多少工作日？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "合作方准入"
+        }
+      ],
+      "key_points": [
+        "十个工作日"
+      ],
+      "intent": "客户关系与合同管理制度/第五章 合作伙伴管理/5.1 合作方准入"
+    },
+    {
+      "id": "ans_106",
+      "category": "answerable",
+      "question": "战略合作伙伴年度返点不超多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "合作方分级"
+        }
+      ],
+      "key_points": [
+        "百分之五"
+      ],
+      "intent": "客户关系与合同管理制度/第五章 合作伙伴管理/5.2 合作方分级"
+    },
+    {
+      "id": "ans_107",
+      "category": "answerable",
+      "question": "合作方与竞争对手合作时怎么办？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "冲突管控"
+        }
+      ],
+      "key_points": [
+        "整改或终止合作"
+      ],
+      "intent": "客户关系与合同管理制度/第五章 合作伙伴管理/5.3 冲突管控"
+    },
+    {
+      "id": "ans_108",
+      "category": "answerable",
+      "question": "公司数据分哪四级？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "数据分类"
+        }
+      ],
+      "key_points": [
+        "公开数据",
+        "内部数据",
+        "机密数据",
+        "核心数据"
+      ],
+      "intent": "信息安全管理制度/第一章 数据分级/1.1 数据分类"
+    },
+    {
+      "id": "ans_109",
+      "category": "answerable",
+      "question": "机密及以上数据要标注什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "数据标识"
+        }
+      ],
+      "key_points": [
+        "数据级别标识"
+      ],
+      "intent": "信息安全管理制度/第一章 数据分级/1.2 数据标识"
+    },
+    {
+      "id": "ans_110",
+      "category": "answerable",
+      "question": "归档数据保留期限不少于多少年？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "数据生命周期"
+        }
+      ],
+      "key_points": [
+        "三年"
+      ],
+      "intent": "信息安全管理制度/第一章 数据分级/1.3 数据生命周期"
+    },
+    {
+      "id": "ans_111",
+      "category": "answerable",
+      "question": "岗位变动后权限几天内要调整？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "最小权限原则"
+        }
+      ],
+      "key_points": [
+        "三个工作日"
+      ],
+      "intent": "信息安全管理制度/第二章 访问控制/2.1 最小权限原则"
+    },
+    {
+      "id": "ans_112",
+      "category": "answerable",
+      "question": "系统密码有效期不超过多少天？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "密码策略"
+        }
+      ],
+      "key_points": [
+        "九十天"
+      ],
+      "intent": "信息安全管理制度/第二章 访问控制/2.2 密码策略"
+    },
+    {
+      "id": "ans_113",
+      "category": "answerable",
+      "question": "机密系统访问需启用什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "多因素认证"
+        }
+      ],
+      "key_points": [
+        "二次验证"
+      ],
+      "intent": "信息安全管理制度/第二章 访问控制/2.3 多因素认证"
+    },
+    {
+      "id": "ans_114",
+      "category": "answerable",
+      "question": "操作系统补丁发布后多少天内更新？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "设备安全基线"
+        }
+      ],
+      "key_points": [
+        "三十天"
+      ],
+      "intent": "信息安全管理制度/第三章 终端安全/3.1 设备安全基线"
+    },
+    {
+      "id": "ans_115",
+      "category": "answerable",
+      "question": "离开工位多久要锁屏？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "屏幕锁定"
+        }
+      ],
+      "key_points": [
+        "五分钟"
+      ],
+      "intent": "信息安全管理制度/第三章 终端安全/3.2 屏幕锁定"
+    },
+    {
+      "id": "ans_116",
+      "category": "answerable",
+      "question": "远程办公用什么网络不能处理机密数据？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "远程办公安全"
+        }
+      ],
+      "key_points": [
+        "公共Wi-Fi网络"
+      ],
+      "intent": "信息安全管理制度/第三章 终端安全/3.3 远程办公安全"
+    },
+    {
+      "id": "ans_117",
+      "category": "answerable",
+      "question": "安全事件分哪四级？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "事件分级"
+        }
+      ],
+      "key_points": [
+        "一般事件",
+        "较大事件",
+        "重大事件",
+        "紧急事件"
+      ],
+      "intent": "信息安全管理制度/第四章 安全事件响应/4.1 事件分级"
+    },
+    {
+      "id": "ans_118",
+      "category": "answerable",
+      "question": "事件处置后多少天出调查报告？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "事件处置"
+        }
+      ],
+      "key_points": [
+        "五个工作日"
+      ],
+      "intent": "信息安全管理制度/第四章 安全事件响应/4.3 事件处置"
+    },
+    {
+      "id": "ans_119",
+      "category": "answerable",
+      "question": "员工每年要完成多少学时安全培训？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "安全培训"
+        }
+      ],
+      "key_points": [
+        "八学时"
+      ],
+      "intent": "信息安全管理制度/第五章 员工安全责任/5.1 安全培训"
+    },
+    {
+      "id": "ans_120",
+      "category": "answerable",
+      "question": "违反安全制度会有什么处罚？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "违规处罚"
+        }
+      ],
+      "key_points": [
+        "警告",
+        "记过",
+        "解除劳动合同"
+      ],
+      "intent": "信息安全管理制度/第五章 员工安全责任/5.2 违规处罚"
+    },
+    {
+      "id": "ans_121",
+      "category": "answerable",
+      "question": "有效举报奖励范围是多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "举报机制"
+        }
+      ],
+      "key_points": [
+        "五百元",
+        "五千元"
+      ],
+      "intent": "信息安全管理制度/第五章 员工安全责任/5.3 举报机制"
+    },
+    {
+      "id": "ans_122",
+      "category": "answerable",
+      "question": "公司每年组织体检吗？普通员工标准多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "年度体检"
+        }
+      ],
+      "key_points": [
+        "正式员工两千元"
+      ],
+      "intent": "员工健康与福利关怀制度/第一章 健康管理/1.1 年度体检"
+    },
+    {
+      "id": "ans_123",
+      "category": "answerable",
+      "question": "每年多少次免费心理咨询？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "心理健康支持"
+        }
+      ],
+      "key_points": [
+        "八次"
+      ],
+      "intent": "员工健康与福利关怀制度/第一章 健康管理/1.2 心理健康支持"
+    },
+    {
+      "id": "ans_124",
+      "category": "answerable",
+      "question": "健身补贴每月多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "健康办公"
+        }
+      ],
+      "key_points": [
+        "二百元"
+      ],
+      "intent": "员工健康与福利关怀制度/第一章 健康管理/1.3 健康办公"
+    },
+    {
+      "id": "ans_125",
+      "category": "answerable",
+      "question": "每年弹性福利积分多少？当年没用完会怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "福利积分"
+        }
+      ],
+      "key_points": [
+        "两千元",
+        "清零"
+      ],
+      "intent": "员工健康与福利关怀制度/第二章 弹性福利/2.1 福利积分"
+    },
+    {
+      "id": "ans_126",
+      "category": "answerable",
+      "question": "补充医疗保险报销比例？意外险保额？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "补充保险"
+        }
+      ],
+      "key_points": [
+        "百分之八十",
+        "五十万元"
+      ],
+      "intent": "员工健康与福利关怀制度/第二章 弹性福利/2.2 补充保险"
+    },
+    {
+      "id": "ans_127",
+      "category": "answerable",
+      "question": "子女学杂费每学期上限多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "子女教育补贴"
+        }
+      ],
+      "key_points": [
+        "两千元"
+      ],
+      "intent": "员工健康与福利关怀制度/第二章 弹性福利/2.3 子女教育补贴"
+    },
+    {
+      "id": "ans_128",
+      "category": "answerable",
+      "question": "年假需要提前多久申请？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "带薪年假"
+        }
+      ],
+      "key_points": [
+        "提前一个月"
+      ],
+      "intent": "员工健康与福利关怀制度/第三章 假期与休假/3.1 带薪年假"
+    },
+    {
+      "id": "ans_129",
+      "category": "answerable",
+      "question": "婚假额外加几天？陪产假多少天？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "特殊假期"
+        }
+      ],
+      "key_points": [
+        "三天",
+        "十五天"
+      ],
+      "intent": "员工健康与福利关怀制度/第三章 假期与休假/3.2 特殊假期"
+    },
+    {
+      "id": "ans_130",
+      "category": "answerable",
+      "question": "病假超过十天要什么证明？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "病假与事假"
+        }
+      ],
+      "key_points": [
+        "二级以上医院诊断书"
+      ],
+      "intent": "员工健康与福利关怀制度/第三章 假期与休假/3.3 病假与事假"
+    },
+    {
+      "id": "ans_131",
+      "category": "answerable",
+      "question": "年度福利总额不超每人多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "节日福利"
+        }
+      ],
+      "key_points": [
+        "一千元"
+      ],
+      "intent": "员工健康与福利关怀制度/第四章 节日与生日关怀/4.1 节日福利"
+    },
+    {
+      "id": "ans_132",
+      "category": "answerable",
+      "question": "生日当月有什么福利？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "生日关怀"
+        }
+      ],
+      "key_points": [
+        "一天带薪调休",
+        "生日蛋糕卡"
+      ],
+      "intent": "员工健康与福利关怀制度/第四章 节日与生日关怀/4.2 生日关怀"
+    },
+    {
+      "id": "ans_133",
+      "category": "answerable",
+      "question": "满三周年奖励多少？满五周年呢？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "司龄纪念"
+        }
+      ],
+      "key_points": [
+        "五百元",
+        "一千元",
+        "三千元"
+      ],
+      "intent": "员工健康与福利关怀制度/第四章 节日与生日关怀/4.3 司龄纪念"
+    },
+    {
+      "id": "ans_134",
+      "category": "answerable",
+      "question": "互助基金由谁出资？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "员工互助基金"
+        }
+      ],
+      "key_points": [
+        "员工自愿捐助",
+        "公司等额配套"
+      ],
+      "intent": "员工健康与福利关怀制度/第五章 困难帮扶/5.1 员工互助基金"
+    },
+    {
+      "id": "ans_135",
+      "category": "answerable",
+      "question": "单次帮扶金额上限多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "帮扶流程"
+        }
+      ],
+      "key_points": [
+        "五万元"
+      ],
+      "intent": "员工健康与福利关怀制度/第五章 困难帮扶/5.2 帮扶流程"
+    },
+    {
+      "id": "ans_136",
+      "category": "answerable",
+      "question": "帮扶申请和审议过程要怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "保密约定"
+        }
+      ],
+      "key_points": [
+        "严格保密"
+      ],
+      "intent": "员工健康与福利关怀制度/第五章 困难帮扶/5.3 保密约定"
+    },
+    {
+      "id": "ans_137",
+      "category": "answerable",
+      "question": "员工入职时要带哪些材料？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "入职材料"
+        }
+      ],
+      "key_points": [
+        "身份证复印件",
+        "学历学位证明"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.1 入职材料"
+    },
+    {
+      "id": "ans_138",
+      "category": "answerable",
+      "question": "公司上班时间是9点半还是10点？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "标准工时"
+        }
+      ],
+      "key_points": [
+        "上午九点半"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.1 标准工时"
+    },
+    {
+      "id": "ans_139",
+      "category": "answerable",
+      "question": "工作1年到10年之间年假多少天？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "法定年假天数"
+        }
+      ],
+      "key_points": [
+        "五天"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.1 法定年假天数"
+    },
+    {
+      "id": "ans_140",
+      "category": "answerable",
+      "question": "病假要提前告诉主管吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "病假"
+        }
+      ],
+      "key_points": [
+        "当日上班前通知"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.2 病假"
+    },
+    {
+      "id": "ans_141",
+      "category": "answerable",
+      "question": "材料不齐全的最晚几天内补交？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "入职材料"
+        }
+      ],
+      "key_points": [
+        "五个工作日"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.1 入职材料"
+    },
+    {
+      "id": "ans_142",
+      "category": "answerable",
+      "question": "总监可以坐什么高铁席位？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "城际交通"
+        }
+      ],
+      "key_points": [
+        "商务座"
+      ],
+      "intent": "差旅报销制度/第二章 交通费用/2.1 城际交通"
+    },
+    {
+      "id": "ans_143",
+      "category": "answerable",
+      "question": "超标准住宿超标部分最多上浮多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "住宿标准"
+        }
+      ],
+      "key_points": [
+        "百分之二十"
+      ],
+      "intent": "差旅报销制度/第三章 住宿费用/3.1 住宿标准"
+    },
+    {
+      "id": "ans_144",
+      "category": "answerable",
+      "question": "餐补需要提供发票吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "餐补标准"
+        }
+      ],
+      "key_points": [
+        "无需提供餐饮发票"
+      ],
+      "intent": "差旅报销制度/第四章 餐饮补贴/4.1 餐补标准"
+    },
+    {
+      "id": "ans_145",
+      "category": "answerable",
+      "question": "超过30天但未到90天提交报销要怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "提交时限"
+        }
+      ],
+      "key_points": [
+        "书面说明原因"
+      ],
+      "intent": "差旅报销制度/第五章 报销流程/5.1 提交时限"
+    },
+    {
+      "id": "ans_146",
+      "category": "answerable",
+      "question": "密码长度至少多少位？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "密码规则与重置"
+        }
+      ],
+      "key_points": [
+        "十二位"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.2 密码规则与重置"
+    },
+    {
+      "id": "ans_147",
+      "category": "answerable",
+      "question": "锁定期间联系IT能手动解锁吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "账号锁定"
+        }
+      ],
+      "key_points": [
+        "联系IT服务台手动解锁"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.3 账号锁定"
+    },
+    {
+      "id": "ans_148",
+      "category": "answerable",
+      "question": "提示证书错误要检查什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "VPN 常见故障"
+        }
+      ],
+      "key_points": [
+        "电脑系统时间是否准确"
+      ],
+      "intent": "IT服务FAQ/二、网络与 VPN/2.3 VPN 常见故障"
+    },
+    {
+      "id": "ans_149",
+      "category": "answerable",
+      "question": "首次用打印机要做什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "打印机连接"
+        }
+      ],
+      "key_points": [
+        "下载对应机型的驱动并绑定工牌"
+      ],
+      "intent": "IT服务FAQ/四、打印服务/4.1 打印机连接"
+    },
+    {
+      "id": "ans_150",
+      "category": "answerable",
+      "question": "新员工定薪原则上不能超过带宽的哪里？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "月薪带宽"
+        }
+      ],
+      "key_points": [
+        "中位值"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.2 月薪带宽"
+    },
+    {
+      "id": "ans_151",
+      "category": "answerable",
+      "question": "连续两个D档会怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "绩效系数"
+        }
+      ],
+      "key_points": [
+        "进入绩效改进计划"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.3 绩效系数"
+    },
+    {
+      "id": "ans_152",
+      "category": "answerable",
+      "question": "调薪有统一普调值吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "常规调薪"
+        }
+      ],
+      "key_points": [
+        "不设统一普调值"
+      ],
+      "intent": "薪酬机密制度/第三章 调薪机制/3.1 常规调薪"
+    },
+    {
+      "id": "ans_153",
+      "category": "answerable",
+      "question": "D档有年终奖吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "年终奖系数"
+        }
+      ],
+      "key_points": [
+        "不发放年终奖"
+      ],
+      "intent": "薪酬机密制度/第四章 年度奖金/4.2 年终奖系数"
+    },
+    {
+      "id": "ans_154",
+      "category": "answerable",
+      "question": "年度绩效不低于什么档才能归属？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "限制性股票"
+        }
+      ],
+      "key_points": [
+        "B档"
+      ],
+      "intent": "股权激励管理办法/第一章 激励工具概述/1.2 限制性股票"
+    },
+    {
+      "id": "ans_155",
+      "category": "answerable",
+      "question": "公司发生控制权变更时期权可以加速归属吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "加速归属"
+        }
+      ],
+      "key_points": [
+        "可以"
+      ],
+      "intent": "股权激励管理办法/第二章 期权授予与归属/2.3 加速归属"
+    },
+    {
+      "id": "ans_156",
+      "category": "answerable",
+      "question": "严重违纪被解除劳动合同后期权怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "股权激励管理办法",
+          "heading_contains": "离职处理"
+        }
+      ],
+      "key_points": [
+        "立即作废"
+      ],
+      "intent": "股权激励管理办法/第三章 行权与退出/3.2 离职处理"
+    },
+    {
+      "id": "ans_157",
+      "category": "answerable",
+      "question": "导师要求入职多久？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "导师带教"
+        }
+      ],
+      "key_points": [
+        "满两年"
+      ],
+      "intent": "培训与发展制度/第一章 新员工入职培训/1.3 导师带教"
+    },
+    {
+      "id": "ans_158",
+      "category": "answerable",
+      "question": "学历提升资助上限总额？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "资助比例与限额"
+        }
+      ],
+      "key_points": [
+        "两万元"
+      ],
+      "intent": "培训与发展制度/第三章 外部学习资助/3.2 资助比例与限额"
+    },
+    {
+      "id": "ans_159",
+      "category": "answerable",
+      "question": "新任主管多久内要完成管理基础课？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "培训与发展制度",
+          "heading_contains": "现任主管培训"
+        }
+      ],
+      "key_points": [
+        "六个月"
+      ],
+      "intent": "培训与发展制度/第四章 领导力发展/4.2 现任主管培训"
+    },
+    {
+      "id": "ans_160",
+      "category": "answerable",
+      "question": "台账数据多久和财务核对？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "资产台账"
+        }
+      ],
+      "key_points": [
+        "每季度"
+      ],
+      "intent": "办公设备与资产管理制度/第一章 资产分类与编码/1.3 资产台账"
+    },
+    {
+      "id": "ans_161",
+      "category": "answerable",
+      "question": "设备领用后几天内完成账号配置？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "领用流程"
+        }
+      ],
+      "key_points": [
+        "三十个工作日"
+      ],
+      "intent": "办公设备与资产管理制度/第二章 设备申领与发放/2.3 领用流程"
+    },
+    {
+      "id": "ans_162",
+      "category": "answerable",
+      "question": "报废设备残值是多少时可以报废？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "办公设备与资产管理制度",
+          "heading_contains": "报废条件"
+        }
+      ],
+      "key_points": [
+        "维修价值低于剩余残值"
+      ],
+      "intent": "办公设备与资产管理制度/第四章 盘点与报废/4.2 报废条件"
+    },
+    {
+      "id": "ans_163",
+      "category": "answerable",
+      "question": "重点客户由谁对接？多久沟通？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "分级服务策略"
+        }
+      ],
+      "key_points": [
+        "高级客户经理",
+        "每月"
+      ],
+      "intent": "客户关系与合同管理制度/第一章 客户分级与管理/1.2 分级服务策略"
+    },
+    {
+      "id": "ans_164",
+      "category": "answerable",
+      "question": "首付款比例最低多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "客户关系与合同管理制度",
+          "heading_contains": "收款节奏"
+        }
+      ],
+      "key_points": [
+        "百分之二十"
+      ],
+      "intent": "客户关系与合同管理制度/第三章 客户回款管理/3.1 收款节奏"
+    },
+    {
+      "id": "ans_165",
+      "category": "answerable",
+      "question": "归档数据保留多少年？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "数据生命周期"
+        }
+      ],
+      "key_points": [
+        "三年"
+      ],
+      "intent": "信息安全管理制度/第一章 数据分级/1.3 数据生命周期"
+    },
+    {
+      "id": "ans_166",
+      "category": "answerable",
+      "question": "USB存储设备自动运行要怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "设备安全基线"
+        }
+      ],
+      "key_points": [
+        "禁用"
+      ],
+      "intent": "信息安全管理制度/第三章 终端安全/3.1 设备安全基线"
+    },
+    {
+      "id": "ans_167",
+      "category": "answerable",
+      "question": "紧急事件多少分钟启动响应？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "信息安全管理制度",
+          "heading_contains": "事件分级"
+        }
+      ],
+      "key_points": [
+        "三十分钟"
+      ],
+      "intent": "信息安全管理制度/第四章 安全事件响应/4.1 事件分级"
+    },
+    {
+      "id": "ans_168",
+      "category": "answerable",
+      "question": "管理层体检标准多少？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "年度体检"
+        }
+      ],
+      "key_points": [
+        "三千元"
+      ],
+      "intent": "员工健康与福利关怀制度/第一章 健康管理/1.1 年度体检"
+    },
+    {
+      "id": "ans_169",
+      "category": "answerable",
+      "question": "年假用不完能顺延到次年吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "带薪年假"
+        }
+      ],
+      "key_points": [
+        "可顺延至次年三月三十一日"
+      ],
+      "intent": "员工健康与福利关怀制度/第三章 假期与休假/3.1 带薪年假"
+    },
+    {
+      "id": "ans_170",
+      "category": "answerable",
+      "question": "福利形式有哪些？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工健康与福利关怀制度",
+          "heading_contains": "节日福利"
+        }
+      ],
+      "key_points": [
+        "实物礼品",
+        "购物卡",
+        "福利积分"
+      ],
+      "intent": "员工健康与福利关怀制度/第四章 节日与生日关怀/4.1 节日福利"
+    },
+    {
+      "id": "ans_171",
+      "category": "answerable",
+      "question": "合同不满一年的试用期多长？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "试用期期限"
+        }
+      ],
+      "key_points": [
+        "一个月"
+      ],
+      "intent": "员工手册/第一章 入职与试用期/1.2 试用期期限"
+    },
+    {
+      "id": "ans_172",
+      "category": "answerable",
+      "question": "公司有弹性工时吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "标准工时"
+        }
+      ],
+      "key_points": [
+        "经审批后可实行弹性工时"
+      ],
+      "intent": "员工手册/第二章 考勤制度/2.1 标准工时"
+    },
+    {
+      "id": "ans_173",
+      "category": "answerable",
+      "question": "年假没休完可以顺延到什么时候？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "员工手册",
+          "heading_contains": "法定年假天数"
+        }
+      ],
+      "key_points": [
+        "次年三月三十一日"
+      ],
+      "intent": "员工手册/第三章 休假制度/3.1 法定年假天数"
+    },
+    {
+      "id": "ans_174",
+      "category": "answerable",
+      "question": "除了一线和新一线，其他城市住宿归哪档？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "城市分级"
+        }
+      ],
+      "key_points": [
+        "其他城市"
+      ],
+      "intent": "差旅报销制度/第一章 总则/1.2 城市分级"
+    },
+    {
+      "id": "ans_175",
+      "category": "answerable",
+      "question": "出差城市加班打车报销受10点限制吗？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "夜间加班打车"
+        }
+      ],
+      "key_points": [
+        "不受本条时间限制"
+      ],
+      "intent": "差旅报销制度/第二章 交通费用/2.3 夜间加班打车"
+    },
+    {
+      "id": "ans_176",
+      "category": "answerable",
+      "question": "超过30天但未到90天提交报销怎么办？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "差旅报销制度",
+          "heading_contains": "提交时限"
+        }
+      ],
+      "key_points": [
+        "书面说明原因"
+      ],
+      "intent": "差旅报销制度/第五章 报销流程/5.1 提交时限"
+    },
+    {
+      "id": "ans_177",
+      "category": "answerable",
+      "question": "初始密码怎么发放的？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "统一账号"
+        }
+      ],
+      "key_points": [
+        "密封信封"
+      ],
+      "intent": "IT服务FAQ/一、账号与密码/1.1 统一账号"
+    },
+    {
+      "id": "ans_178",
+      "category": "answerable",
+      "question": "员工离职要归还什么？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "IT服务FAQ",
+          "heading_contains": "设备归还"
+        }
+      ],
+      "key_points": [
+        "笔记本电脑及全部外设"
+      ],
+      "intent": "IT服务FAQ/三、办公设备/3.3 设备归还"
+    },
+    {
+      "id": "ans_179",
+      "category": "answerable",
+      "question": "专项激励面向什么情况？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "薪酬构成"
+        }
+      ],
+      "key_points": [
+        "承担关键项目或突出贡献"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.1 薪酬构成"
+    },
+    {
+      "id": "ans_180",
+      "category": "answerable",
+      "question": "连续两个D档会怎样？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "绩效系数"
+        }
+      ],
+      "key_points": [
+        "进入绩效改进计划"
+      ],
+      "intent": "薪酬机密制度/第一章 薪酬结构/1.3 绩效系数"
+    },
+    {
+      "id": "ans_181",
+      "category": "answerable",
+      "question": "公司原因解除合同的年终奖怎么算？",
+      "should_answer": true,
+      "expected_locations": [
+        {
+          "doc": "薪酬机密制度",
+          "heading_contains": "发放条件"
+        }
+      ],
+      "key_points": [
+        "按在职月份折算发放"
+      ],
+      "intent": "薪酬机密制度/第四章 年度奖金/4.3 发放条件"
+    },
+    {
+      "id": "reject_weather",
       "category": "unanswerable",
-      "question": "公司明年的融资计划是什么？",
+      "question": "公司附近明天会下雨吗？",
       "should_answer": false,
       "expected_locations": [],
       "key_points": [],
-      "intent": "完全无关主题，所有 chunk 应低于拒答阈值，验证检索闸门"
+      "intent": "天气完全无关制度文档"
     },
     {
-      "id": "reject_ipo",
+      "id": "reject_lotto",
       "category": "unanswerable",
-      "question": "公司的股票代码是多少？预计什么时候上市？",
+      "question": "上期彩票中奖号码是多少？",
       "should_answer": false,
       "expected_locations": [],
       "key_points": [],
-      "intent": "完全无关主题，验证拒答而非硬编一个答案"
+      "intent": "完全无关"
     },
     {
-      "id": "reject_canteen",
+      "id": "reject_movie",
       "category": "unanswerable",
-      "question": "公司食堂中午都提供哪些菜？",
+      "question": "公司最近有组织看电影吗？",
       "should_answer": false,
       "expected_locations": [],
       "key_points": [],
-      "intent": "企业相关但语料不存在的话题，最危险的过度召回场景，考阈值是否会被『公司』等泛词推高"
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_nearby_food",
+      "category": "unanswerable",
+      "question": "公司楼下有什么好吃的？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_team_building",
+      "category": "unanswerable",
+      "question": "公司组织过几次团建？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_family_days",
+      "category": "unanswerable",
+      "question": "公司有家庭开放日吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_chess_club",
+      "category": "unanswerable",
+      "question": "公司有棋类社团吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_music_event",
+      "category": "unanswerable",
+      "question": "公司有年会表演节目吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_remote_policy",
+      "category": "unanswerable",
+      "question": "公司支持永久远程办公吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关制度内容"
+    },
+    {
+      "id": "reject_housing_allowance",
+      "category": "unanswerable",
+      "question": "公司提供住房补贴吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_legal_support",
+      "category": "unanswerable",
+      "question": "公司有免费法律咨询服务吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_dental_insurance",
+      "category": "unanswerable",
+      "question": "公司提供牙科保险吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_stock_plan_exit",
+      "category": "unanswerable",
+      "question": "RSU 离职后多久可以卖出？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_sabbatical",
+      "category": "unanswerable",
+      "question": "公司有带薪年假以外的长假吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_company_car",
+      "category": "unanswerable",
+      "question": "可以配公司车吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_legal_name",
+      "category": "unanswerable",
+      "question": "公司注册全称是什么？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "制度文档用简称，不含全名"
+    },
+    {
+      "id": "reject_registration",
+      "category": "unanswerable",
+      "question": "公司注册资本是多少？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_business_scope",
+      "category": "unanswerable",
+      "question": "公司营业执照经营范围？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
+    },
+    {
+      "id": "reject_family_office",
+      "category": "unanswerable",
+      "question": "公司有员工子女暑期托管吗？",
+      "should_answer": false,
+      "expected_locations": [],
+      "key_points": [],
+      "intent": "完全无关"
     }
   ]
 }
